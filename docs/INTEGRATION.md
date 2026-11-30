@@ -17,7 +17,7 @@ The library is a handful of plain `.brs` files and one Task component, with no d
 | Method | How |
 |---|---|
 | Copy | Copy `src/source/` and `src/components/` into the channel. Simplest, and works with any build. |
-| `ropm` | `ropm install roku-remote-logger`. Function and component names get a prefix: see [With ropm](#with-ropm). |
+| `ropm` | `ropm install roku-remote-logger@github:diego59x/roku-remote-logger-beta-channel`, or `ropm install roku-remote-logger` once it is on npm. Function and component names get a prefix: see [With ropm](#with-ropm). |
 | Git submodule | Add this repository as a submodule and include `src/` in the build's file list. |
 
 Each component that logs must include the facade script in its XML. It is one self-contained file:
@@ -42,7 +42,7 @@ m.log = rokuremotelogger_RemoteLogger("HomeScreen")
 m.log.info("row loaded")
 ```
 
-The facade's methods (`info`, `warn` and so on) and the `remoteLogger` field on `m.global` keep their names. To pick a shorter prefix, install under an alias: `ropm install logger@npm:roku-remote-logger` gives `logger_RemoteLogger`.
+The facade's methods (`info`, `warn` and so on) and the `remoteLogger` field on `m.global` keep their names. The prefix is the name the package is installed under. To pick a shorter one, install under an alias: `ropm install logger@github:diego59x/roku-remote-logger-beta-channel` gives `logger_RemoteLogger` and `logger_RemoteLoggerTask`.
 
 ## 2. Initialise
 
