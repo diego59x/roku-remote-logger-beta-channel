@@ -209,6 +209,17 @@ The first one causes most "nothing arrives" reports. A host logger that is silen
 
 Code loaded as a component library cannot call the host app's source functions, and the host cannot call the library's. Both sides can see `m.global`. Include the facade script inside the component library as well; it finds the Task node on `m.global` that the host app created. Initialise in the host app, not in the component library.
 
+- **Copy the facade into the library.** Put `RemoteLogger.brs` in the library package and include it from each library component that logs. Inside a library, `pkg:/` names the library's own package, so `pkg:/source/RemoteLogger.brs` is the library's copy.
+- **Start the library after `RemoteLogger_init`.** A library component builds its facade in `init()`, like any other component, so create it once the host has started the logger.
+- **Create library components by their qualified name:** the library name from its manifest's `sg_component_libs_provided`, a colon, then the component name, for example `createChild("RemoteLoggerLib:LibWidget")`.
+- **BrighterScript builds of the library report `BS1128: Unknown roSGNode 'RemoteLoggerTask'`** for `RemoteLogger.brs`, because the Task component lives in the host. `RemoteLogger_init` never runs in the library, so filter that code for that file:
+
+  ```json
+  "diagnosticFilters": [{ "src": "**/RemoteLogger.brs", "codes": [1128] }]
+  ```
+
+The sample channel loads a library built from [`sample-complib/`](../sample-complib/), packaged inside the channel, and its component logs through the host's logger.
+
 ### Logging from Task threads
 
 It works the same way, with one cost to know about: a log call from a Task thread crosses to the render thread. Keep logging out of tight loops in Tasks, or raise the level for them. See [Architecture: open questions](ARCHITECTURE.md#open-questions).

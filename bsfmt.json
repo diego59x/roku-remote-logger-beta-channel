@@ -7,6 +7,7 @@
         "src/**/*.brs",
         "sample/**/*.brs",
         "sample-sequence/**/*.brs",
+        "sample-complib/**/*.brs",
         "tests/**/*.bs"
     ]
 }

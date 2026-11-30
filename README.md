@@ -102,7 +102,7 @@ npm ci
 npm run build
 ```
 
-The build compiles `src/` and `sample/` with BrighterScript (`bsc`) into one package and writes it to `out/channel.zip`. Sideload that zip through the device's developer installer (open `http://<device-ip>` in a browser with developer mode enabled).
+The build first packages `sample-complib/` as a component library (`out/complib/RemoteLoggerLib.zip`), then compiles `src/` and `sample/` with BrighterScript (`bsc`) into one package, with the library inside, and writes it to `out/channel.zip`. Sideload that zip through the device's developer installer (open `http://<device-ip>` in a browser with developer mode enabled).
 
 Build the sequence-gated channel separately with `npm run build:sequence`; it writes `out/sample-sequence.zip`. Enter the logger endpoint as a URL, for example `http://192.168.1.25:8085/v1/logs`.
 

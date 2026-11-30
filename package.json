@@ -4,7 +4,8 @@
   "private": true,
   "license": "MIT",
   "scripts": {
-    "build": "bsc",
+    "build": "bsc --project bsconfig-complib.json && bsc",
+    "build:complib": "bsc --project bsconfig-complib.json",
     "build:sequence": "bsc --project bsconfig-sequence.json",
     "lint": "bslint --lintConfig bslint.json",
     "test": "bsc --project bsconfig-test.json",

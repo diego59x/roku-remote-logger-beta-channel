@@ -1,0 +1,13 @@
+{
+  "rootDir": ".",
+  "files": [
+    { "src": "sample-complib/**/*", "dest": "" },
+    { "src": "src/source/RemoteLogger.brs", "dest": "source/RemoteLogger.brs" }
+  ],
+  "diagnosticFilters": [
+    { "src": "**/RemoteLogger.brs", "codes": [1128] }
+  ],
+  "stagingDir": "out/complib-staging",
+  "createPackage": true,
+  "outFile": "out/complib/RemoteLoggerLib.zip"
+}

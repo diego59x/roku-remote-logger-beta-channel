@@ -35,6 +35,19 @@ sub onLaunchArgs()
 
     m.worker = CreateObject("roSGNode", "WorkerTask")
     m.worker.control = "run"
+
+    ' Code in a component library reaches the logger through m.global, so init stays in the channel.
+    m.lib = CreateObject("roSGNode", "ComponentLibrary")
+    m.lib.observeField("loadStatus", "onLibraryStatus")
+    m.lib.uri = "pkg:/complib/RemoteLoggerLib.zip"
+end sub
+
+sub onLibraryStatus()
+    if m.lib.loadStatus = "ready"
+        m.top.createChild("RemoteLoggerLib:LibWidget") ' library name from its manifest, then the component
+    else if m.lib.loadStatus = "failed"
+        m.log.error("component library failed to load", { uri: m.lib.uri })
+    end if
 end sub
 
 sub onTick()

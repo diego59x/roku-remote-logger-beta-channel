@@ -2,7 +2,8 @@
   "rootDir": ".",
   "files": [
     { "src": "src/**/*", "dest": "" },
-    { "src": "sample/**/*", "dest": "" }
+    { "src": "sample/**/*", "dest": "" },
+    { "src": "out/complib/RemoteLoggerLib.zip", "dest": "complib/RemoteLoggerLib.zip" }
   ],
   "createPackage": true,
   "outFile": "out/channel.zip"
