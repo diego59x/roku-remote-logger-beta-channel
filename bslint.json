@@ -4,6 +4,7 @@
         { "src": "src/**/*", "dest": "" },
         { "src": "sample/**/*", "dest": "" },
         { "src": "sample-sequence/**/*", "dest": "" },
+        { "src": "sample-complib/**/*", "dest": "" },
         { "src": "tests/**/*.bs", "dest": "" }
     ],
     "rules": {
