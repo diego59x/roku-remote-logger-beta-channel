@@ -17,7 +17,7 @@ The library is a handful of plain `.brs` files and one Task component, with no d
 | Method | How |
 |---|---|
 | Copy | Copy `src/source/` and `src/components/` into the channel. Simplest, and works with any build. |
-| `ropm` *(from M2)* | `ropm install roku-remote-logger`. Function and component names get the `ropm` prefix. |
+| `ropm` | `ropm install roku-remote-logger`. Function and component names get a prefix: see [With ropm](#with-ropm). |
 | Git submodule | Add this repository as a submodule and include `src/` in the build's file list. |
 
 Each component that logs must include the facade script in its XML. It is one self-contained file:
@@ -27,6 +27,22 @@ Each component that logs must include the facade script in its XML. It is one se
 ```
 
 If the channel lints third-party code, exclude the library's folder the same way it excludes other vendored code.
+
+### With ropm
+
+`ropm` copies the library into `source/roku_modules/rokuremotelogger/` and `components/roku_modules/rokuremotelogger/`, and prefixes every function and component name with `rokuremotelogger_`. Use the prefixed names everywhere this guide shows the plain ones:
+
+```xml
+<script type="text/brightscript" uri="pkg:/source/roku_modules/rokuremotelogger/RemoteLogger.brs" />
+```
+
+```brightscript
+rokuremotelogger_RemoteLogger_init({ enabled: true, endpoint: endpoint, level: level })
+m.log = rokuremotelogger_RemoteLogger("HomeScreen")
+m.log.info("row loaded")
+```
+
+The facade's methods (`info`, `warn` and so on) and the `remoteLogger` field on `m.global` keep their names. To pick a shorter prefix, install under an alias: `ropm install logger@npm:roku-remote-logger` gives `logger_RemoteLogger`.
 
 ## 2. Initialise
 
