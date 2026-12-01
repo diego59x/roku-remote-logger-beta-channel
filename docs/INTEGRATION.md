@@ -1,6 +1,6 @@
 # Integration
 
-How to add the library to a channel and connect it to the logging the channel already has. The API shown is *planned*; it becomes stable at the end of milestone M2.
+How to add the library to a channel and connect it to the logging the channel already has. The API shown is frozen: see [Architecture: public API](ARCHITECTURE.md#public-api).
 
 ## The steps in short
 
