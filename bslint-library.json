@@ -1,0 +1,12 @@
+{
+    "plugins": ["@rokucommunity/bslint"],
+    "files": [{ "src": "src/**/*", "dest": "" }],
+    "rules": {
+        "named-function-style": "auto",
+        "case-sensitivity": "error",
+        "unreachable-code": "error",
+        "unused-variable": "error",
+        "unused-parameter": "error",
+        "no-stop": "error"
+    }
+}

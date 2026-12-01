@@ -26,7 +26,29 @@ Each component that logs must include the facade script in its XML. It is one se
 <script type="text/brightscript" uri="pkg:/source/RemoteLogger.brs" />
 ```
 
-If the channel lints third-party code, exclude the library's folder the same way it excludes other vendored code.
+The library compiles in a BrighterScript project with no diagnostics. It passes `bslint`'s default rules, with every check that warns by default raised to an error; CI runs that check (`npm run lint:library`). Two kinds of rule still flag it:
+
+- Style options other than the default, such as `condition-style: group` or `block-if-style: then`.
+- The opt-in `no-assocarray-component-field-type`, on the Task's `config` and `entry` fields.
+
+If the channel lints with either kind, exclude the library's folder the same way it excludes other vendored code.
+
+Keep the library's `source` files at the top of `source/`, not in a subfolder: the Task's XML loads them by their full `pkg:/source/...` path. The Task's own files can go in any folder under `components/`.
+
+### With a submodule
+
+Put the submodule outside `source/` and `components/`, for example in `lib/remote-logger`, so the build does not pick up the repository's sample channels and tests. Then map only its `src/` to the package root. With BrighterScript or `roku-deploy`:
+
+```json
+"files": [
+    "manifest",
+    "source/**/*",
+    "components/**/*",
+    { "src": "lib/remote-logger/src/**/*", "dest": "" }
+]
+```
+
+The paths and names are the same as with a copy.
 
 Keep the library's `source` files at the top of `source/`, not in a subfolder: the Task's XML loads them by their full `pkg:/source/...` path. The Task's own files can go in any folder under `components/`.
 
