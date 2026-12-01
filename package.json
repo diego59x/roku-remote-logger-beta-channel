@@ -24,6 +24,7 @@
     "build:complib": "bsc --project bsconfig-complib.json",
     "build:sequence": "bsc --project bsconfig-sequence.json",
     "lint": "bslint --lintConfig bslint.json",
+    "lint:library": "bslint --lintConfig bslint-library.json",
     "test": "bsc --project bsconfig-test.json",
     "test:device": "rooibos --project bsconfig-test.json",
     "format": "bsfmt --write",

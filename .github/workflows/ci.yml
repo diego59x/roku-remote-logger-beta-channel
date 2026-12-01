@@ -18,5 +18,6 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run lint
+      - run: npm run lint:library
       - run: npm test
       - run: npm run format:check
