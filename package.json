@@ -1,8 +1,24 @@
 {
   "name": "roku-remote-logger",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Sends a Roku channel's logs to a server on the network, for beta and QA builds.",
   "license": "MIT",
+  "keywords": [
+    "ropm",
+    "roku",
+    "brightscript",
+    "logging"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/diego59x/roku-remote-logger-beta-channel.git"
+  },
+  "files": [
+    "src/**/*"
+  ],
+  "ropm": {
+    "packageRootDir": "src"
+  },
   "scripts": {
     "build": "bsc --project bsconfig-complib.json && bsc",
     "build:complib": "bsc --project bsconfig-complib.json",
