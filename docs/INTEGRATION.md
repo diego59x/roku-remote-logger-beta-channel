@@ -16,9 +16,9 @@ The library is a handful of plain `.brs` files and one Task component, with no d
 
 | Method | How |
 |---|---|
-| Copy | Copy `src/source/` and `src/components/` into the channel. Simplest, and works with any build. |
+| Copy | Copy the files in `src/source/` into the channel's `source/`, and the files in `src/components/` into its `components/`. Simplest, and works with any build, including a plain zip. |
 | `ropm` | `ropm install roku-remote-logger@github:diego59x/roku-remote-logger-beta-channel`, or `ropm install roku-remote-logger` once it is on npm. Function and component names get a prefix: see [With ropm](#with-ropm). |
-| Git submodule | Add this repository as a submodule and include `src/` in the build's file list. |
+| Git submodule | Add this repository as a submodule and map its `src/` to the package root in the build's file list: see [With a submodule](#with-a-submodule). |
 
 Each component that logs must include the facade script in its XML. It is one self-contained file:
 
@@ -27,6 +27,23 @@ Each component that logs must include the facade script in its XML. It is one se
 ```
 
 If the channel lints third-party code, exclude the library's folder the same way it excludes other vendored code.
+
+Keep the library's `source` files at the top of `source/`, not in a subfolder: the Task's XML loads them by their full `pkg:/source/...` path. The Task's own files can go in any folder under `components/`.
+
+### With a submodule
+
+Put the submodule outside `source/` and `components/`, for example in `lib/remote-logger`, so the build does not pick up the repository's sample channels and tests. Then map only its `src/` to the package root. With BrighterScript or `roku-deploy`:
+
+```json
+"files": [
+    "manifest",
+    "source/**/*",
+    "components/**/*",
+    { "src": "lib/remote-logger/src/**/*", "dest": "" }
+]
+```
+
+The paths and names are the same as with a copy.
 
 ### With ropm
 
