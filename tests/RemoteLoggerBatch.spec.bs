@@ -74,6 +74,54 @@ namespace tests
             m.assertEqual(body.entries, [])
         end sub
 
+        @it("splits batches by UTF-8 byte size and carries dropped only once")
+        sub splitsOversizedBody()
+            entries = [m.entry(1, "first", string(145000, "a")), m.entry(2, "second", string(145000, "b"))]
+            chunks = RemoteLogger_splitEntries(m.session(), entries, 7)
+            m.assertEqual(chunks.count(), 2)
+            firstBody = RemoteLogger_buildBody(chunks[0].session, chunks[0].entries, chunks[0].dropped)
+            secondBody = RemoteLogger_buildBody(chunks[1].session, chunks[1].entries, chunks[1].dropped)
+            first = ParseJson(firstBody)
+            second = ParseJson(secondBody)
+            m.assertTrue(RemoteLogger_bodyByteLength(firstBody) <= 262144)
+            m.assertTrue(RemoteLogger_bodyByteLength(secondBody) <= 262144)
+            m.assertEqual(first.dropped, 7)
+            m.assertEqual(first.entries[0].seq, 1)
+            m.assertEqual(second.dropped, 0)
+            m.assertEqual(second.entries[0].seq, 2)
+            m.assertEqual(RemoteLogger_bodyByteLength("é"), 2)
+        end sub
+
+        @it("removes data from a single entry that cannot fit in one request")
+        sub trimsSingleOversizedEntry()
+            chunks = RemoteLogger_splitEntries(m.session(), [m.entry(1, "large", { payload: string(270000, "x") })], 0)
+            m.assertEqual(chunks.count(), 1)
+            body = RemoteLogger_buildBody(chunks[0].session, chunks[0].entries, chunks[0].dropped)
+            m.assertTrue(RemoteLogger_bodyByteLength(body) <= 262144)
+            entry = ParseJson(body).entries[0]
+            m.assertTrue(entry.truncated)
+            m.assertFalse(entry.doesExist("data"))
+        end sub
+
+        @it("omits session tags that alone exceed the request limit")
+        sub omitsOversizedSessionTags()
+            session = m.session()
+            session.tags = { payload: string(270000, "x") }
+            chunks = RemoteLogger_splitEntries(session, [m.entry(1, "small")], 0)
+            bodyJson = RemoteLogger_buildBody(chunks[0].session, chunks[0].entries, chunks[0].dropped)
+            body = ParseJson(bodyJson)
+            m.assertTrue(RemoteLogger_bodyByteLength(bodyJson) <= 262144)
+            m.assertEqual(body.session.tags, {})
+        end sub
+
+        @it("respects the configured entry limit")
+        sub respectsEntryLimit()
+            chunks = RemoteLogger_splitEntries(m.session(), [m.entry(1, "one"), m.entry(2, "two"), m.entry(3, "three")], 0, 2)
+            m.assertEqual(chunks.count(), 2)
+            m.assertEqual(chunks[0].entries.count(), 2)
+            m.assertEqual(chunks[1].entries.count(), 1)
+        end sub
+
         @it("truncates a long message and flags it")
         sub truncatesLongMessage()
             long = string(4001, "x")

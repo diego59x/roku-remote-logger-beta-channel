@@ -54,7 +54,7 @@ One request carries one batch from one session.
 | `entries[].tag` | string | yes | Name given to the facade, usually the component |
 | `entries[].msg` | string | yes | The message |
 | `entries[].data` | object | no | Structured data passed with the call |
-| `entries[].truncated` | boolean | no | Present and `true` when the message was cut, or part or all of the data was replaced or removed |
+| `entries[].truncated` | boolean | no | Present and `true` when the message or tag was cut, or part or all of the data was replaced or removed |
 
 The session object is sent with every batch, so the server keeps no state and a batch can be read alone.
 
@@ -70,7 +70,9 @@ From most to least severe: `error`, `warn`, `info`, `debug`, `trace`.
 |---|---|
 | Entries per batch | 20 |
 | Message length | 4,000 characters, then truncated |
-| Body size | 256 KB. The server refuses a larger body with `413`. The device does not split a large batch yet (M3) |
+| Body size | 256 KiB (262,144 UTF-8 bytes). The server refuses a larger body with `413`; the device splits batches at entry boundaries. If one entry alone exceeds the limit, its `data` is omitted and `truncated` is set. If session tags alone exceed the limit, they are omitted from requests. |
+
+Entries retain their order across split requests. The `dropped` count is included in the first request; if that request fails, its count and entries are reported by a later request when possible.
 
 ## Response
 
