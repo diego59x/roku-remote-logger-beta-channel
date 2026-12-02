@@ -205,6 +205,31 @@ namespace tests
             m.assertEqual(m.sink.entry.msg, "sentinel")
         end sub
 
+        @it("puts the drop count on the first buffered entry it writes")
+        sub reportsBufferedDrops()
+            logger = RemoteLogger("Test")
+            for i = 1 to 52
+                logger.info(i)
+            end for
+            first = logger.buffer[0]
+            second = logger.buffer[1]
+            m.sink.ready = true
+            logger.info("after")
+            m.assertEqual(first.dropped, 2)
+            m.assertFalse(second.doesExist("dropped"))
+            m.assertFalse(m.sink.entry.doesExist("dropped"))
+        end sub
+
+        @it("adds no drop count when nothing was dropped")
+        sub noDropsNoCount()
+            logger = RemoteLogger("Test")
+            logger.info("one")
+            first = logger.buffer[0]
+            m.sink.ready = true
+            logger.info("two")
+            m.assertFalse(first.doesExist("dropped"))
+        end sub
+
         @it("writes directly when the Task is already ready at construction")
         sub readyAtConstruction()
             m.sink.ready = true
