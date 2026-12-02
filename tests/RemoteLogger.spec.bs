@@ -29,6 +29,15 @@ namespace tests
             logger.write("info", "Test", "msg", invalid)
         end sub
 
+        @it("exposes the public methods")
+        sub exposesPublicMethods()
+            m.global.removeField("remoteLogger")
+            logger = RemoteLogger("Test")
+            for each name in ["error", "warn", "info", "debug", "trace", "write"]
+                m.assertEqual(type(logger[name]), "roFunction", name)
+            end for
+        end sub
+
         @describe("enabled facade")
         @beforeEach
         sub addSink()

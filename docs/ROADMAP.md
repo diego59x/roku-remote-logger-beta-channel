@@ -6,7 +6,7 @@ Milestones are in order, and each one leaves something usable. They carry exit c
 |---|---|---|
 | [M0 Foundations](#m0-foundations) | A repository others can build, test and contribute to | Done |
 | [M1 Core pipeline](#m1-core-pipeline) | Logs travel from a sample channel to the server in batches | Done |
-| [M2 Integration](#m2-integration) | An existing app adopts the library without touching call sites | Not started |
+| [M2 Integration](#m2-integration) | An existing app adopts the library without touching call sites | Done |
 | [M3 Resilience and performance](#m3-resilience-and-performance) | Safe to leave on for a whole beta session | Not started |
 | [M4 Server tools](#m4-server-tools) | Logs from several devices are easy to follow and search with standard tools | Not started |
 | [M5 Hardening](#m5-hardening) | Usable outside a trusted local network | Not started |

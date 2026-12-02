@@ -100,6 +100,22 @@ A log call on a hot path must stay cheap. These rules are requirements, and mile
 4. Do not format on the caller's thread. The facade passes the message and the data object as given (a non-string message is converted to a string); the Task serialises them.
 5. Disabled means absent. No Task node is created and facades hold nothing.
 
+## Public API
+
+Frozen at the end of M2. A change to anything in this section breaks host apps, and is made only in a release that says so.
+
+| Name | Kind | Contract |
+|---|---|---|
+| `RemoteLogger_init(config)` | Function | Starts the logger once. Returns `true` when it started the Task. |
+| `RemoteLogger(tag)` | Function | Returns a facade for one component. |
+| `error`, `warn`, `info`, `debug`, `trace` `(message, data)` | Facade methods | Log at that level. `data` is optional. |
+| `write(level, tag, message, data)` | Facade method | Log at a level given by name, under any tag. For adapters. |
+| `error`, `warn`, `info`, `debug`, `trace` | Level names | Accepted in any letter case. An unknown name counts as `info`. |
+| The keys in [Configuration](#configuration) | Config keys | Names, meanings and defaults as listed. |
+| `RemoteLoggerTask` | Component | Must be in the package; host code does not create it. |
+
+Everything else is internal and may change: every other `RemoteLogger_` function, the facade's other fields, and the fields of the Task node on `m.global`. M3 may change how entries reach the Task (see [Open questions](#open-questions)). With `ropm`, every name in the table gets the install prefix; see [Integration: with ropm](INTEGRATION.md#with-ropm).
+
 ## Configuration
 
 The host app passes one object to `RemoteLogger_init`. Where the values come from (a remote flag, the registry, a deep link, a build constant) is the host app's choice.
