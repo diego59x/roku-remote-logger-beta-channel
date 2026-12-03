@@ -269,3 +269,10 @@ function RemoteLogger_finalFlush(config as object, port as object, session as ob
     end for
     return sent
 end function
+
+' The count of entries a facade dropped before the Task was ready, carried on one entry;
+' 0 when absent or not an integer.
+function RemoteLogger_entryDropped(entry as object) as integer
+    if GetInterface(entry.dropped, "ifInt") = invalid then return 0
+    return entry.dropped
+end function

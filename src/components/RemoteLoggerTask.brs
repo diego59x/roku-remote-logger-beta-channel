@@ -21,6 +21,7 @@ sub RemoteLogger_taskRun()
     batch = invalid ' the batch in flight or waiting to retry
     pending = [] ' size-limited chunks waiting behind the current request
     batchLost = 0 ' entries in dropped batches
+    facadeLost = 0 ' entries facades dropped before this Task was ready
     reported = 0 ' lost entries the server has been told about
     sent = 0
     queued = 0
@@ -41,6 +42,7 @@ sub RemoteLogger_taskRun()
                 entry = msg.getData()
                 ' Numbered on arrival, so entries lost to queue overflow leave a gap in seq.
                 nextSeq = RemoteLogger_resequence([entry], nextSeq)
+                facadeLost = facadeLost + RemoteLogger_entryDropped(entry)
                 RemoteLogger_queuePush(queue, entry)
                 if entry.lvl = "error" then urgent = true
             else if msg.getData() = true
@@ -71,7 +73,7 @@ sub RemoteLogger_taskRun()
             end if
         end if
 
-        lost = queue.dropped + batchLost
+        lost = queue.dropped + batchLost + facadeLost
         queueCount = RemoteLogger_queueCount(queue)
         pendingCount = 0
         for each waiting in pending
@@ -135,6 +137,6 @@ sub RemoteLogger_taskRun()
         entries.append(chunk.entries)
     end for
     entries.append(RemoteLogger_queueTake(queue, RemoteLogger_queueCount(queue)))
-    sent = sent + RemoteLogger_finalFlush(config, port, session, entries, queue.dropped + batchLost - reported)
+    sent = sent + RemoteLogger_finalFlush(config, port, session, entries, queue.dropped + batchLost + facadeLost - reported)
     m.top.sent = sent
 end sub
