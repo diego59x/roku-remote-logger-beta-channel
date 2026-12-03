@@ -127,7 +127,8 @@ end sub
 ' Start-up only. Until the Task has registered its observers (field "ready"), an entry
 ' write produces no event and is lost, so the facade keeps up to 50 entries (oldest
 ' dropped first, counted in bufferedDropped). Returns true once the Task is ready, after
-' writing the buffered entries in order; from then on "ready" is never read again.
+' writing the buffered entries in order; the first carries the drop count in "dropped",
+' for the Task to report. From then on "ready" is never read again.
 ' Known limit: a facade that never logs again after the Task is ready keeps its buffer.
 function RemoteLogger_facadeFlush(facade as object, entry as object) as boolean
     facade.ready = facade.node.ready = true
@@ -139,6 +140,8 @@ function RemoteLogger_facadeFlush(facade as object, entry as object) as boolean
         facade.buffer.push(entry)
         return false
     end if
+    ' Drops happen only with a full buffer, so there is a first entry to carry the count.
+    if facade.bufferedDropped > 0 then facade.buffer[0].dropped = facade.bufferedDropped
     for each buffered in facade.buffer
         facade.node.entry = buffered
     end for

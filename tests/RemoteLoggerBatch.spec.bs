@@ -154,6 +154,24 @@ namespace tests
             m.assertEqual(RemoteLogger_resequence([], 13), 13)
         end sub
 
+        @describe("entryDropped")
+        @it("reads the count a facade put on an entry")
+        sub readsEntryDropped()
+            e = m.entry(1, "one")
+            m.assertEqual(RemoteLogger_entryDropped(e), 0)
+            e.dropped = 3
+            m.assertEqual(RemoteLogger_entryDropped(e), 3)
+            e.dropped = "3"
+            m.assertEqual(RemoteLogger_entryDropped(e), 0)
+        end sub
+
+        @it("keeps the count off the wire")
+        sub entryDroppedNotSent()
+            e = m.entry(1, "one")
+            e.dropped = 3
+            m.assertFalse(RemoteLogger_entryJson(e).instr("dropped") >= 0)
+        end sub
+
         @describe("classifyStatus")
         @it("maps 2xx to ok, 4xx to drop and the rest to retry")
         sub classifies()

@@ -149,6 +149,7 @@ All values are fixed once `RemoteLogger_init` has run. To log at another level, 
 | Server unreachable or timeout | Back off, retry the batch a limited number of times, then drop it and count the entries |
 | 4xx reply | Drop the batch; do not retry |
 | Queue full | Drop the oldest entries and count them |
+| More than 50 entries in one facade before the Task is ready | The facade keeps the last 50 and counts the rest |
 | Entry too large | Truncate the message and mark the entry as truncated |
 | Data object cannot be serialised | Replace the values it cannot hold with their type name (or, if it still fails, send the entry without the data) and mark it |
 | Library not initialised | Facade calls do nothing |
