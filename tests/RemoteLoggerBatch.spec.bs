@@ -5,6 +5,15 @@ namespace tests
             return { seq: seq, t: 1794480012345&, lvl: "info", tag: "Test", msg: msg, data: data }
         end function
 
+        ' String(n, ch) returns "" for n of 32767 or more on device, so build long strings by doubling.
+        function longString(n as integer, ch as string) as string
+            s = ch
+            while Len(s) < n
+                s = s + s
+            end while
+            return Left(s, n)
+        end function
+
         function session() as object
             return {
                 id: "9f1c2e7a",
@@ -76,7 +85,7 @@ namespace tests
 
         @it("splits batches by UTF-8 byte size and carries dropped only once")
         sub splitsOversizedBody()
-            entries = [m.entry(1, "first", string(145000, "a")), m.entry(2, "second", string(145000, "b"))]
+            entries = [m.entry(1, "first", m.longString(145000, "a")), m.entry(2, "second", m.longString(145000, "b"))]
             chunks = RemoteLogger_splitEntries(m.session(), entries, 7)
             m.assertEqual(chunks.count(), 2)
             firstBody = RemoteLogger_buildBody(chunks[0].session, chunks[0].entries, chunks[0].dropped)
@@ -94,7 +103,7 @@ namespace tests
 
         @it("removes data from a single entry that cannot fit in one request")
         sub trimsSingleOversizedEntry()
-            chunks = RemoteLogger_splitEntries(m.session(), [m.entry(1, "large", { payload: string(270000, "x") })], 0)
+            chunks = RemoteLogger_splitEntries(m.session(), [m.entry(1, "large", { payload: m.longString(270000, "x") })], 0)
             m.assertEqual(chunks.count(), 1)
             body = RemoteLogger_buildBody(chunks[0].session, chunks[0].entries, chunks[0].dropped)
             m.assertTrue(RemoteLogger_bodyByteLength(body) <= 262144)
@@ -106,7 +115,7 @@ namespace tests
         @it("omits session tags that alone exceed the request limit")
         sub omitsOversizedSessionTags()
             session = m.session()
-            session.tags = { payload: string(270000, "x") }
+            session.tags = { payload: m.longString(270000, "x") }
             chunks = RemoteLogger_splitEntries(session, [m.entry(1, "small")], 0)
             bodyJson = RemoteLogger_buildBody(chunks[0].session, chunks[0].entries, chunks[0].dropped)
             body = ParseJson(bodyJson)
@@ -124,8 +133,8 @@ namespace tests
 
         @it("truncates a long message and flags it")
         sub truncatesLongMessage()
-            long = string(4001, "x")
-            body = ParseJson(RemoteLogger_buildBody(m.session(), [m.entry(1, long), m.entry(2, string(4000, "y"))], 0))
+            long = m.longString(4001, "x")
+            body = ParseJson(RemoteLogger_buildBody(m.session(), [m.entry(1, long), m.entry(2, m.longString(4000, "y"))], 0))
             m.assertEqual(Len(body.entries[0].msg), 4000)
             m.assertTrue(body.entries[0].truncated)
             m.assertEqual(Len(body.entries[1].msg), 4000)
