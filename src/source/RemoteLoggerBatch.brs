@@ -43,7 +43,8 @@ function RemoteLogger_splitEntries(session as object, entries as object, dropped
     chunks = []
     current = []
     currentDropped = dropped
-    maxBytes = 262144
+    ' 16 bytes spare: the final flush may resend a chunk with a larger dropped count than it was sized with.
+    maxBytes = 262144 - 16
     bodySession = session
     body = RemoteLogger_buildBody(bodySession, current, currentDropped)
     if RemoteLogger_bodyByteLength(body) > maxBytes
@@ -105,6 +106,7 @@ end function
 ' the data is removed. Each sets truncated: true.
 function RemoteLogger_entryJson(entry as object) as string
     out = { seq: entry.seq, t: entry.t, lvl: entry.lvl, tag: entry.tag, msg: entry.msg }
+    if entry.truncated = true then out.truncated = true ' set by RemoteLogger_entryWithoutData
     if Len(out.msg) > 4000
         out.msg = Left(out.msg, 4000)
         out.truncated = true
