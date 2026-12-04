@@ -19,6 +19,7 @@ sub RemoteLogger_taskRun()
     flushAt = config.flushIntervalMs
     urgent = false ' an error entry is waiting
     batch = invalid ' the batch in flight or waiting to retry
+    pending = [] ' size-limited chunks waiting behind the current request
     batchLost = 0 ' entries in dropped batches
     facadeLost = 0 ' entries facades dropped before this Task was ready
     reported = 0 ' lost entries the server has been told about
@@ -73,16 +74,46 @@ sub RemoteLogger_taskRun()
         end if
 
         lost = queue.dropped + batchLost + facadeLost
-        count = RemoteLogger_queueCount(queue)
-        if running and batch = invalid and (count >= config.batchSize or urgent or now >= flushAt)
+        queueCount = RemoteLogger_queueCount(queue)
+        pendingCount = 0
+        for each waiting in pending
+            pendingCount = pendingCount + waiting.entries.count()
+        end for
+        count = queueCount + pendingCount
+        if running and batch = invalid and (pending.count() > 0 or queueCount >= config.batchSize or urgent or now >= flushAt)
             flushAt = now + config.flushIntervalMs
-            if count > 0
+            selected = invalid
+            if pending.count() > 0
+                waiting = pending.shift()
+                chunks = RemoteLogger_splitEntries(session, waiting.entries, lost - reported, config.batchSize)
+                selected = chunks.shift()
+                if chunks.count() > 0
+                    remaining = []
+                    for each chunk in chunks
+                        remaining.push(chunk)
+                    end for
+                    for each chunk in pending
+                        remaining.push(chunk)
+                    end for
+                    pending = remaining
+                end if
+            else if queueCount > 0
                 entries = RemoteLogger_queueTake(queue, config.batchSize)
-                batch = { entries: entries, dropped: lost - reported, retries: 0 }
-                batch.body = RemoteLogger_buildBody(session, entries, batch.dropped)
-                RemoteLogger_batchSend(batch, config, port, now)
-                count = RemoteLogger_queueCount(queue)
+                chunks = RemoteLogger_splitEntries(session, entries, lost - reported, config.batchSize)
+                selected = chunks.shift()
+                pending = chunks
             end if
+            if selected <> invalid
+                body = RemoteLogger_buildBody(selected.session, selected.entries, selected.dropped)
+                batch = { entries: selected.entries, dropped: selected.dropped, retries: 0, body: body }
+                RemoteLogger_batchSend(batch, config, port, now)
+            end if
+            queueCount = RemoteLogger_queueCount(queue)
+            pendingCount = 0
+            for each waiting in pending
+                pendingCount = pendingCount + waiting.entries.count()
+            end for
+            count = queueCount + pendingCount
             urgent = urgent and count > 0
         end if
 
@@ -96,12 +127,15 @@ sub RemoteLogger_taskRun()
         end if
     end while
 
-    ' Last try: the batch in progress plus everything queued, in one request, no retries.
+    ' Last try: split the in-flight batch and queued entries into requests, without retries.
     entries = []
     if batch <> invalid
         if batch.xfer <> invalid then batch.xfer.asyncCancel()
         entries = batch.entries
     end if
+    for each chunk in pending
+        entries.append(chunk.entries)
+    end for
     entries.append(RemoteLogger_queueTake(queue, RemoteLogger_queueCount(queue)))
     sent = sent + RemoteLogger_finalFlush(config, port, session, entries, queue.dropped + batchLost + facadeLost - reported)
     m.top.sent = sent

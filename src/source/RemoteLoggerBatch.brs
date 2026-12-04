@@ -30,11 +30,83 @@ function RemoteLogger_buildBody(session as object, entries as object, dropped as
     return Left(head, Len(head) - 1) + ",""entries"":[" + parts.join(",") + "]}"
 end function
 
+' Returns UTF-8 byte length, matching the receiver's Content-Length limit.
+function RemoteLogger_bodyByteLength(body as string) as integer
+    bytes = CreateObject("roByteArray")
+    bytes.FromAsciiString(body)
+    return bytes.count()
+end function
+
+' Groups entries within the body-size and optional entry-count limits. A single oversized
+' entry loses its data (and is marked truncated) because it cannot be split across requests.
+function RemoteLogger_splitEntries(session as object, entries as object, dropped as integer, maxEntries = 0 as integer) as object
+    chunks = []
+    current = []
+    currentDropped = dropped
+    ' 16 bytes spare: the final flush may resend a chunk with a larger dropped count than it was sized with.
+    maxBytes = 262144 - 16
+    bodySession = session
+    body = RemoteLogger_buildBody(bodySession, current, currentDropped)
+    if RemoteLogger_bodyByteLength(body) > maxBytes
+        bodySession = {
+            id: session.id,
+            startedAt: session.startedAt,
+            app: session.app,
+            device: session.device,
+            tags: {}
+        }
+        body = RemoteLogger_buildBody(bodySession, current, currentDropped)
+    end if
+    currentBytes = RemoteLogger_bodyByteLength(body)
+
+    for each entry in entries
+        candidate = entry
+        entryJson = RemoteLogger_entryJson(candidate)
+        additionalBytes = RemoteLogger_bodyByteLength(entryJson)
+        if current.count() > 0 then additionalBytes = additionalBytes + 1
+
+        countLimitReached = maxEntries > 0 and current.count() >= maxEntries
+        sizeLimitReached = currentBytes + additionalBytes > maxBytes
+        if current.count() > 0 and (countLimitReached or sizeLimitReached)
+            chunks.push({ entries: current, dropped: currentDropped, session: bodySession })
+            current = []
+            currentDropped = 0
+            body = RemoteLogger_buildBody(bodySession, current, currentDropped)
+            currentBytes = RemoteLogger_bodyByteLength(body)
+            entryJson = RemoteLogger_entryJson(candidate)
+            additionalBytes = RemoteLogger_bodyByteLength(entryJson)
+        end if
+
+        if currentBytes + additionalBytes > maxBytes
+            candidate = RemoteLogger_entryWithoutData(entry)
+            entryJson = RemoteLogger_entryJson(candidate)
+            additionalBytes = RemoteLogger_bodyByteLength(entryJson)
+            if current.count() > 0 then additionalBytes = additionalBytes + 1
+        end if
+
+        current.push(candidate)
+        currentBytes = currentBytes + additionalBytes
+    end for
+
+    if current.count() > 0
+        chunks.push({ entries: current, dropped: currentDropped, session: bodySession })
+    end if
+    return chunks
+end function
+
+function RemoteLogger_entryWithoutData(entry as object) as object
+    tag = entry.tag
+    if Len(tag) > 4000 then tag = Left(tag, 4000)
+    out = { seq: entry.seq, t: entry.t, lvl: entry.lvl, tag: tag, msg: entry.msg, truncated: true }
+    return out
+end function
+
 ' A long message is cut; values FormatJson cannot serialise (for example a node) are
 ' replaced first, because FormatJson prints a console error on them. If it still fails,
 ' the data is removed. Each sets truncated: true.
 function RemoteLogger_entryJson(entry as object) as string
     out = { seq: entry.seq, t: entry.t, lvl: entry.lvl, tag: entry.tag, msg: entry.msg }
+    if entry.truncated = true then out.truncated = true ' set by RemoteLogger_entryWithoutData
     if Len(out.msg) > 4000
         out.msg = Left(out.msg, 4000)
         out.truncated = true
@@ -158,23 +230,46 @@ function RemoteLogger_isReply(msg as dynamic, xfer as dynamic) as boolean
     return msg.getInt() = 1 and msg.getSourceIdentity() = xfer.getIdentity()
 end function
 
-' Sends entries in one request without retries and waits up to 10 s for the reply.
+' Sends entries in size-limited requests without retries, with a 10 s total deadline.
 ' Returns how many entries the server accepted.
 function RemoteLogger_finalFlush(config as object, port as object, session as object, entries as object, dropped as integer) as integer
     if entries.count() = 0 then return 0
-    xfer = RemoteLogger_post(config, port, RemoteLogger_buildBody(session, entries, dropped))
+    chunks = RemoteLogger_splitEntries(session, entries, dropped, config.batchSize)
     clock = CreateObject("roTimespan")
-    remaining = 10000
-    while remaining > 0
-        msg = wait(remaining, port)
-        if RemoteLogger_isReply(msg, xfer)
-            if RemoteLogger_classifyStatus(msg.getResponseCode()) = "ok" then return entries.count()
-            return 0
-        end if
+    sent = 0
+    nextDropped = dropped
+    for each chunk in chunks
         remaining = 10000 - clock.totalMilliseconds()
-    end while
-    xfer.asyncCancel()
-    return 0
+        if remaining <= 0 then exit for
+        body = RemoteLogger_buildBody(chunk.session, chunk.entries, nextDropped)
+        remaining = 10000 - clock.totalMilliseconds()
+        if remaining <= 0 then exit for
+        xfer = RemoteLogger_post(config, port, body)
+        replied = false
+        accepted = false
+        while remaining > 0
+            msg = wait(remaining, port)
+            if RemoteLogger_isReply(msg, xfer)
+                if RemoteLogger_classifyStatus(msg.getResponseCode()) = "ok"
+                    sent = sent + chunk.entries.count()
+                    accepted = true
+                end if
+                replied = true
+                exit while
+            end if
+            remaining = 10000 - clock.totalMilliseconds()
+        end while
+        if not replied
+            xfer.asyncCancel()
+            exit for
+        end if
+        if accepted
+            nextDropped = 0
+        else
+            nextDropped = nextDropped + chunk.entries.count()
+        end if
+    end for
+    return sent
 end function
 
 ' The count of entries a facade dropped before the Task was ready, carried on one entry;
