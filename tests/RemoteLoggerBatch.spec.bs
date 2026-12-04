@@ -88,8 +88,8 @@ namespace tests
             entries = [m.entry(1, "first", m.longString(145000, "a")), m.entry(2, "second", m.longString(145000, "b"))]
             chunks = RemoteLogger_splitEntries(m.session(), entries, 7)
             m.assertEqual(chunks.count(), 2)
-            firstBody = RemoteLogger_buildBody(chunks[0].session, chunks[0].entries, chunks[0].dropped)
-            secondBody = RemoteLogger_buildBody(chunks[1].session, chunks[1].entries, chunks[1].dropped)
+            firstBody = RemoteLogger_bodyFromParts(chunks[0].session, chunks[0].parts, chunks[0].dropped)
+            secondBody = RemoteLogger_bodyFromParts(chunks[1].session, chunks[1].parts, chunks[1].dropped)
             first = ParseJson(firstBody)
             second = ParseJson(secondBody)
             m.assertTrue(RemoteLogger_bodyByteLength(firstBody) <= 262144)
@@ -105,7 +105,7 @@ namespace tests
         sub trimsSingleOversizedEntry()
             chunks = RemoteLogger_splitEntries(m.session(), [m.entry(1, "large", { payload: m.longString(270000, "x") })], 0)
             m.assertEqual(chunks.count(), 1)
-            body = RemoteLogger_buildBody(chunks[0].session, chunks[0].entries, chunks[0].dropped)
+            body = RemoteLogger_bodyFromParts(chunks[0].session, chunks[0].parts, chunks[0].dropped)
             m.assertTrue(RemoteLogger_bodyByteLength(body) <= 262144)
             entry = ParseJson(body).entries[0]
             m.assertTrue(entry.truncated)
@@ -117,7 +117,7 @@ namespace tests
             session = m.session()
             session.tags = { payload: m.longString(270000, "x") }
             chunks = RemoteLogger_splitEntries(session, [m.entry(1, "small")], 0)
-            bodyJson = RemoteLogger_buildBody(chunks[0].session, chunks[0].entries, chunks[0].dropped)
+            bodyJson = RemoteLogger_bodyFromParts(chunks[0].session, chunks[0].parts, chunks[0].dropped)
             body = ParseJson(bodyJson)
             m.assertTrue(RemoteLogger_bodyByteLength(bodyJson) <= 262144)
             m.assertEqual(body.session.tags, {})
@@ -129,6 +129,8 @@ namespace tests
             m.assertEqual(chunks.count(), 2)
             m.assertEqual(chunks[0].entries.count(), 2)
             m.assertEqual(chunks[1].entries.count(), 1)
+            m.assertEqual(chunks[0].parts.count(), 2)
+            m.assertEqual(chunks[1].parts.count(), 1)
         end sub
 
         @it("truncates a long message and flags it")

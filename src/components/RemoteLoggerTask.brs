@@ -84,19 +84,9 @@ sub RemoteLogger_taskRun()
             flushAt = now + config.flushIntervalMs
             selected = invalid
             if pending.count() > 0
-                waiting = pending.shift()
-                chunks = RemoteLogger_splitEntries(session, waiting.entries, lost - reported, config.batchSize)
-                selected = chunks.shift()
-                if chunks.count() > 0
-                    remaining = []
-                    for each chunk in chunks
-                        remaining.push(chunk)
-                    end for
-                    for each chunk in pending
-                        remaining.push(chunk)
-                    end for
-                    pending = remaining
-                end if
+                ' Already sized with room for a larger dropped count, so it is sent as split.
+                selected = pending.shift()
+                selected.dropped = lost - reported
             else if queueCount > 0
                 entries = RemoteLogger_queueTake(queue, config.batchSize)
                 chunks = RemoteLogger_splitEntries(session, entries, lost - reported, config.batchSize)
@@ -104,7 +94,7 @@ sub RemoteLogger_taskRun()
                 pending = chunks
             end if
             if selected <> invalid
-                body = RemoteLogger_buildBody(selected.session, selected.entries, selected.dropped)
+                body = RemoteLogger_bodyFromParts(selected.session, selected.parts, selected.dropped)
                 batch = { entries: selected.entries, dropped: selected.dropped, retries: 0, body: body }
                 RemoteLogger_batchSend(batch, config, port, now)
             end if
