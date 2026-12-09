@@ -10,6 +10,7 @@ sub RemoteLogger_taskRun()
     port = CreateObject("roMessagePort")
     m.top.observeField("entry", port)
     m.top.observeField("cancel", port)
+    m.top.observeField("flush", port)
     ' Until now an entry write produced no event; facades buffer until they see this.
     m.top.ready = true
     session = RemoteLogger_sessionEnvelope(config)
@@ -17,7 +18,7 @@ sub RemoteLogger_taskRun()
 
     nextSeq = 1
     flushAt = config.flushIntervalMs
-    urgent = false ' an error entry is waiting
+    urgent = false ' an error entry or a flush request is waiting
     batch = invalid ' the batch in flight or waiting to retry
     pending = [] ' size-limited chunks waiting behind the current request
     batchLost = 0 ' entries in dropped batches
@@ -38,13 +39,18 @@ sub RemoteLogger_taskRun()
 
         code = invalid
         if type(msg) = "roSGNodeEvent"
-            if msg.getField() = "entry"
+            field = msg.getField()
+            if field = "entry"
                 entry = msg.getData()
                 ' Numbered on arrival, so entries lost to queue overflow leave a gap in seq.
                 nextSeq = RemoteLogger_resequence([entry], nextSeq)
                 facadeLost = facadeLost + RemoteLogger_entryDropped(entry)
                 RemoteLogger_queuePush(queue, entry)
                 if entry.lvl = "error" then urgent = true
+            else if field = "flush"
+                urgent = true
+                ' A batch waiting out its backoff goes now.
+                if batch <> invalid and batch.xfer = invalid then batch.due = now
             else if msg.getData() = true
                 running = false
             end if

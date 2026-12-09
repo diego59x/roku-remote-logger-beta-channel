@@ -102,6 +102,31 @@ A facade looks for the Task once, when it is built. A facade built before this c
 
 All options are listed in [Architecture: configuration](ARCHITECTURE.md#configuration).
 
+### Suspend and exit
+
+The library sends entries every `flushIntervalMs`, and `error` entries at once. When the app is suspended or exits, entries that are still queued go nowhere unless the app asks for them. `RemoteLogger_flush()` sends everything queued now, and logging carries on afterwards.
+
+With Instant Resume, Roku calls the scene's `customSuspend` on Home, on Back (Roku OS 12 and later) and when the screensaver starts. Tasks stop with the app unless the scene allows background tasks; with them allowed, the requests have 5 seconds to finish. The screensaver gives no such time.
+
+```brightscript
+' main(), after CreateScene
+scene.allowBackgroundTask = true
+
+' the scene's suspend handler
+sub customSuspend(arg as dynamic)
+    RemoteLogger_flush()
+end sub
+
+' the scene's resume handler: allow background tasks again for the next suspend
+sub customResume(arg as dynamic)
+    m.top.allowBackgroundTask = true
+end sub
+```
+
+Nothing is needed on resume for the logger: the Task carries on, and a request cut off by the suspend is retried. The sample channel does this; see `sample/components/MainScene.brs`.
+
+Without Instant Resume, the app ends when `main()` returns, so call `RemoteLogger_flush()` before that. Requests that have not finished when the app ends are lost.
+
 ## 3. Connect
 
 Choose one flow. The right one depends on what the app has today.
@@ -340,7 +365,7 @@ sequenceDiagram
         Host->>Lib: log calls, direct or through an adapter
         Lib->>Srv: POST /v1/logs (batch)
     end
-    Host->>Lib: suspend or exit
+    Host->>Lib: RemoteLogger_flush() on suspend or exit
     Lib->>Srv: final batch, best effort
 ```
 
@@ -355,6 +380,7 @@ The library and a monitoring agent can run together. They share nothing but the 
 
 - [ ] Library files are in the build, and the facade script is included in every component that logs.
 - [ ] `RemoteLogger_init` runs once, before the first log that matters.
+- [ ] `RemoteLogger_flush()` runs on suspend and before exit.
 - [ ] The switch is off in public builds.
 - [ ] No developer-build gate sits in front of the remote call.
 - [ ] The host logger's own level is raised when remote logging is on.

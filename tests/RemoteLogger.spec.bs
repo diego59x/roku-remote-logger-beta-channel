@@ -27,6 +27,7 @@ namespace tests
             m.assertInvalid(logger.node)
             logger.error("boom", { a: 1 })
             logger.write("info", "Test", "msg", invalid)
+            RemoteLogger_flush()
         end sub
 
         @it("exposes the public methods")
@@ -45,6 +46,7 @@ namespace tests
             m.sink.addField("level", "string", false)
             m.sink.addField("entry", "assocarray", true)
             m.sink.addField("ready", "boolean", false)
+            m.sink.addField("flush", "boolean", true)
             m.sink.level = "info"
             m.sink.ready = true
             m.global.addFields({ remoteLogger: m.sink })
@@ -54,6 +56,13 @@ namespace tests
         sub removeSink()
             m.global.removeField("remoteLogger")
             m.sink = invalid
+        end sub
+
+        @it("asks the Task to flush")
+        sub flushSetsField()
+            m.assertFalse(m.sink.flush)
+            RemoteLogger_flush()
+            m.assertTrue(m.sink.flush)
         end sub
 
         @it("skips entries below the level")

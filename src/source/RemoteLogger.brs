@@ -49,6 +49,15 @@ function RemoteLogger_init(config as dynamic) as boolean
     return true
 end function
 
+' Sends every queued entry now instead of at the next flush interval; logging carries on.
+' Call it from the scene's customSuspend handler, with allowBackgroundTask set so the
+' requests can finish, or before main() returns. Does nothing when the logger is not running.
+sub RemoteLogger_flush()
+    if m.global = invalid then return
+    sink = m.global.remoteLogger
+    if type(sink) = "roSGNode" then sink.flush = true
+end sub
+
 ' Returns every configuration key with a valid value; a missing or wrongly typed value gets its default.
 function RemoteLogger_normalizeConfig(config as dynamic) as object
     if not RemoteLogger_isAssocArray(config) then config = {}
