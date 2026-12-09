@@ -58,7 +58,7 @@ Make adoption cheap for an app that already logs.
 Make it safe to forget it is on.
 
 - Suspend, resume and exit handling, including instant resume.
-- Split a body over 256 KB into several requests (the final flush on exit sends everything at once today).
+- Split a body over 256 KB into several requests.
 - Report entries a facade dropped while waiting for the Task to start.
 - Measure the cost behind the two M1 open questions and change the decision if the numbers call for it.
 - Profile the per-call cost on a low-end device from the render thread and from a Task; add facade buffering if the numbers call for it.
