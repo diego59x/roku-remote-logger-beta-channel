@@ -11,6 +11,8 @@
     <script type="text/brightscript" uri="pkg:/source/flows/FixedOutputLogger.brs" />
     <script type="text/brightscript" uri="pkg:/source/flows/RemoteLogOutput.brs" />
     <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
+    <customization suspendhandler="customSuspend" />
+    <customization resumehandler="customResume" />
     <children>
         <Group id="MainView">
             <Label id="status" translation="[96, 96]" width="1728" wrap="true" text="Waiting for launch arguments" />

@@ -102,12 +102,13 @@ A log call on a hot path must stay cheap. These rules are requirements, and mile
 
 ## Public API
 
-Frozen at the end of M2. A change to anything in this section breaks host apps, and is made only in a release that says so.
+Frozen at the end of M2. A change to anything in this section breaks host apps, and is made only in a release that says so. Additions do not break host apps.
 
 | Name | Kind | Contract |
 |---|---|---|
 | `RemoteLogger_init(config)` | Function | Starts the logger once. Returns `true` when it started the Task. |
 | `RemoteLogger(tag)` | Function | Returns a facade for one component. |
+| `RemoteLogger_flush()` | Function | Sends every queued entry now. Added in M3, for suspend and exit. |
 | `error`, `warn`, `info`, `debug`, `trace` `(message, data)` | Facade methods | Log at that level. `data` is optional. |
 | `write(level, tag, message, data)` | Facade method | Log at a level given by name, under any tag. For adapters. |
 | `error`, `warn`, `info`, `debug`, `trace` | Level names | Accepted in any letter case. An unknown name counts as `info`. |
@@ -138,8 +139,8 @@ All values are fixed once `RemoteLogger_init` has run. To log at another level, 
 ## Lifecycle
 
 - **Start.** `RemoteLogger_init` runs once, on the render thread or in `main()` after `screen.show()`. Calling it again is a no-op.
-- **Suspend and resume.** On channels that support instant resume, the Task flushes on suspend when it can, and must not hold up resume. Nothing in the resume path may wait on the logger.
-- **Exit.** The last partial batch is sent on a best-effort basis. Entries still queued at exit are lost; a later milestone keeps a short tail of `error` entries for the next launch.
+- **Suspend and resume.** With Instant Resume, the host calls `RemoteLogger_flush()` from the scene's `customSuspend`, and sets `allowBackgroundTask` so the requests have 5 seconds to finish. Resume needs no call and nothing in it waits on the logger: the Task carries on, and a request cut off by the suspend times out and is retried. See [Integration: suspend and exit](INTEGRATION.md#suspend-and-exit).
+- **Exit.** The host calls `RemoteLogger_flush()` before `main()` returns. Requests that have not finished when the app ends are lost, and so are entries still queued; a later milestone may keep a short tail of `error` entries for the next launch.
 - **Stop.** The Task watches a cancel field that it reads itself, so the host can stop it without interrupting it mid-request.
 
 ## Failure behaviour

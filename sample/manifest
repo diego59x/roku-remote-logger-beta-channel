@@ -3,3 +3,5 @@ major_version=0
 minor_version=1
 build_version=0
 ui_resolutions=fhd
+sdk_instant_resume=1
+run_as_process=1

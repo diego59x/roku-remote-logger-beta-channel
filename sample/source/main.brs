@@ -4,6 +4,8 @@ sub Main(args as dynamic)
     screen.setMessagePort(m.port)
 
     m.scene = screen.CreateScene("MainScene")
+    ' Lets Tasks run for 5 s after a suspend, so the logger can send what it holds.
+    m.scene.allowBackgroundTask = true
     screen.getGlobalNode().addFields({ mainscene: m.scene })
     screen.show()
 

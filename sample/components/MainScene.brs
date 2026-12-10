@@ -59,3 +59,16 @@ sub onTick()
     m.fixedLog.info("fixed-output heartbeat")
     if m.ticks = 3 then m.log.error("simulated failure on third tick", { count: m.ticks })
 end sub
+
+' Instant Resume: Roku calls this on Home or Back. Send what is queued before the app is frozen.
+sub customSuspend(arg as dynamic)
+    m.log.info("suspend", { reason: arg.lastSuspendOrResumeReason })
+    RemoteLogger_flush()
+end sub
+
+sub customResume(arg as dynamic)
+    m.log.info("resume", { reason: arg.lastSuspendOrResumeReason })
+    ' Allowed again after each resume, for the next suspend.
+    m.top.allowBackgroundTask = true
+    m.top.signalBeacon("AppResumeComplete")
+end sub
