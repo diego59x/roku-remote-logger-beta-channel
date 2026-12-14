@@ -4,30 +4,8 @@ end sub
 
 ' Launch args arrive after init(), so the logger starts here.
 sub onLaunchArgs()
-    args = m.top.launchArgs
-    started = RemoteLogger_init({
-        enabled: args.remoteLog <> invalid,
-        endpoint: args.remoteLog,
-        level: args.remoteLogLevel,
-        sessionTags: { app: "sample" }
-    })
-    status = m.top.findNode("status")
-    if started
-        status.text = "Remote logging: on, sending to " + args.remoteLog
-    else
-        status.text = "Remote logging: off (launch with remoteLog=<endpoint>)"
-    end if
-
-    m.log = RemoteLogger("MainScene")
+    started = startLogging(m.top.launchArgs)
     m.log.info("sample started", { "remoteLogging": started })
-
-    ' Flow C: the host logger gets one more handler; its call sites stay as they are.
-    m.hostLog = HostLogger("MainScene")
-    m.hostLog.addHandler(RemoteLogHandler())
-
-    ' Flow D: the fixed-output logger gets the wrapper in place of its output; call sites stay as they are.
-    m.fixedLog = FixedOutputLogger("MainScene")
-    m.fixedLog.setOutput(RemoteLogOutput(ConsoleLogOutput()))
 
     ticker = m.top.findNode("ticker")
     ticker.observeField("fire", "onTick")
@@ -67,8 +45,44 @@ sub customSuspend(arg as dynamic)
 end sub
 
 sub customResume(arg as dynamic)
+    ' With Instant Resume, main() runs only for the first launch; a later launch arrives here.
+    params = arg.launchParams
+    if params <> invalid and params.remoteLog <> invalid and not m.global.hasField("remoteLogger")
+        startLogging(params)
+    end if
     m.log.info("resume", { reason: arg.lastSuspendOrResumeReason })
     ' Allowed again after each resume, for the next suspend.
     m.top.allowBackgroundTask = true
     m.top.signalBeacon("AppResumeComplete")
 end sub
+
+' Starts the logger from launch or resume parameters and builds this scene's loggers.
+' They are built again on each call: one built before RemoteLogger_init stays silent.
+' shortcut: WorkerTask and LibWidget keep the loggers they built at start-up, so after a
+' start on resume they stay silent until the app starts cold.
+function startLogging(params as object) as boolean
+    started = RemoteLogger_init({
+        enabled: params.remoteLog <> invalid,
+        endpoint: params.remoteLog,
+        level: params.remoteLogLevel,
+        sessionTags: { app: "sample" }
+    })
+    status = m.top.findNode("status")
+    if started
+        status.text = "Remote logging: on, sending to " + params.remoteLog
+    else
+        status.text = "Remote logging: off (launch with remoteLog=<endpoint>)"
+    end if
+
+    m.log = RemoteLogger("MainScene")
+    m.remoteLog = invalid ' Flow B builds its logger again on its next call
+
+    ' Flow C: the host logger gets one more handler; its call sites stay as they are.
+    m.hostLog = HostLogger("MainScene")
+    m.hostLog.addHandler(RemoteLogHandler())
+
+    ' Flow D: the fixed-output logger gets the wrapper in place of its output; call sites stay as they are.
+    m.fixedLog = FixedOutputLogger("MainScene")
+    m.fixedLog.setOutput(RemoteLogOutput(ConsoleLogOutput()))
+    return started
+end function
