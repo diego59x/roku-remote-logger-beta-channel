@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="BenchTask" extends="Task">
+    <interface>
+        <field id="result" type="assocarray" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/RemoteLogger.brs" />
+    <script type="text/brightscript" uri="pkg:/source/Bench.brs" />
+    <script type="text/brightscript" uri="pkg:/components/BenchTask.brs" />
+</component>

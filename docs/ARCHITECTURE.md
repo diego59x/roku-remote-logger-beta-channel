@@ -100,6 +100,26 @@ A log call on a hot path must stay cheap. These rules are requirements, and mile
 4. Do not format on the caller's thread. The facade passes the message and the data object as given (a non-string message is converted to a string); the Task serialises them.
 5. Disabled means absent. No Task node is created and facades hold nothing.
 
+### Measured cost
+
+What one log call costs the thread that makes it, in microseconds. Measured on a Roku Streaming Stick 4K (3820X2, Roku OS 16.0.4) with `sample-bench/`: 5000 calls per case, three launches per row, range over the launches. Level `info`.
+
+| Logger | Thread | Below the level | No data | Small data (2 keys) | Larger data (20 keys) |
+|---|---|---|---|---|---|
+| Disabled | Render | 3.8–4.6 | 3.2–4.0 | 3.2 | 3.2 |
+| Disabled | Task | 3.2 | 3.0–3.2 | 3.2 | 3.2 |
+| Enabled | Render | 8.2–8.6 | 59–60 | 61–62 | 85–86 |
+| Enabled | Task | 7.6–7.8 | 189–201 | 198–209 | 232–265 |
+
+The loop itself costs 1.0–1.4 µs per call (a no-op method with the same arguments), so the library adds about 2 µs when it is disabled.
+
+- **Disabled and filtered calls are cheap.** A public build with the logger off pays about 2 µs per call; an enabled logger pays about 7 µs for a call below its level.
+- **An enabled call from a Task costs about three times one from the render thread,** because the field write crosses to the render thread. 200 µs per call is 2 ms for 10 calls; it matters in a tight loop, not for a few calls a second.
+- **Data size adds to the copy.** Twenty string values add about 25 µs on the render thread and 30–60 µs from a Task.
+- These numbers include the logger Task working at the same time: each launch logs 30,000 entries, far more than the queue holds, so the Task is busy throughout. They are an upper bound for steady logging. Not yet measured on a low-end device.
+
+To repeat: `npm run build:bench`, sideload `out/sample-bench.zip`, and read the `BENCH` lines on the debug console. Launch it with `remoteLog=<endpoint>` for the enabled rows and without for the disabled ones.
+
 ## Public API
 
 Frozen at the end of M2. A change to anything in this section breaks host apps, and is made only in a release that says so. Additions do not break host apps.
@@ -168,7 +188,7 @@ Dropped counts travel in the next successful batch, so the reader knows the log 
 
 Each is settled by measurement on a device in the milestone named.
 
-1. **Write strategy from Task threads (M3).** Direct write per entry is simplest but costs one rendezvous each time a non-render thread logs. The alternative is a small buffer in the facade that is flushed in groups, which cuts rendezvous but can hold entries back in a quiet component. M1 ships direct write (a facade buffers only until the Task is ready); buffering becomes an option if M3 profiling shows the need.
-2. **Entry hand-off field type (M3).** An `assocarray` field with `alwaysNotify`, or a node child per entry. M1 ships the `assocarray` field; M3 measures the copy cost.
+1. **Write strategy from Task threads (M3).** Direct write per entry is simplest but costs one rendezvous each time a non-render thread logs. The alternative is a small buffer in the facade that is flushed in groups, which cuts rendezvous but can hold entries back in a quiet component. M1 ships direct write (a facade buffers only until the Task is ready). Measured in M3: about 200 µs per call from a Task, against about 60 µs on the render thread (see [Measured cost](#measured-cost)). Direct write stays: the cost matters only in tight loops, and a buffer would hold entries back. Open until measured on a low-end device.
+2. **Entry hand-off field type (M3).** An `assocarray` field with `alwaysNotify`, or a node child per entry. M1 ships the `assocarray` field. Measured in M3: twenty string values add about 25 µs on the render thread and 30–60 µs from a Task. The `assocarray` field stays; a node child per entry was not measured.
 3. **Persisted tail (M3).** The registry is small. Whether keeping the last few `error` entries across a crash is worth the space is decided once the size of a typical entry is known.
 4. **Capturing system events (later).** Whether to forward `roSystemLog` events (HTTP errors, bandwidth) as entries, or leave that to monitoring vendors.

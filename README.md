@@ -87,6 +87,7 @@ If the host app already has a logger, do not add call sites. Write an adapter in
 src/          the library (plain BrightScript)
 sample/       a channel that exercises the library on a device
 sample-sequence/ a separate channel that starts logging after a five-Right-key sequence and endpoint entry
+sample-bench/ a channel that measures what one log call costs
 server/       log receiver
 docs/         these documents
 ```
@@ -105,6 +106,8 @@ npm run build
 The build first packages `sample-complib/` as a component library (`out/complib/RemoteLoggerLib.zip`), then compiles `src/` and `sample/` with BrighterScript (`bsc`) into one package, with the library inside, and writes it to `out/channel.zip`. Sideload that zip through the device's developer installer (open `http://<device-ip>` in a browser with developer mode enabled).
 
 Build the sequence-gated channel separately with `npm run build:sequence`; it writes `out/sample-sequence.zip`. Enter the logger endpoint as a URL, for example `http://192.168.1.25:8085/v1/logs`.
+
+Build the cost measurement channel with `npm run build:bench`; it writes `out/sample-bench.zip`. See [Architecture: measured cost](docs/ARCHITECTURE.md#measured-cost).
 
 Lint and format (`bslint.json`, `bsfmt.json`):
 

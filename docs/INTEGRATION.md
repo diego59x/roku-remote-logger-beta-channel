@@ -302,7 +302,7 @@ The sample channel loads a library built from [`sample-complib/`](../sample-comp
 
 ### Logging from Task threads
 
-It works the same way, with one cost to know about: a log call from a Task thread crosses to the render thread. Keep logging out of tight loops in Tasks, or raise the level for them. See [Architecture: open questions](ARCHITECTURE.md#open-questions).
+It works the same way, with one cost to know about: a log call from a Task thread crosses to the render thread. Measured, an enabled call costs about 200 µs from a Task and about 60 µs on the render thread; with the logger off, about 3 µs. Keep logging out of tight loops in Tasks, or raise the level for them. See [Architecture: measured cost](ARCHITECTURE.md#measured-cost).
 
 ## 4. Decide who gets it
 
