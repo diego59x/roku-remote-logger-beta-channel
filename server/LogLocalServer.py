@@ -15,6 +15,7 @@ import json
 import os
 import re
 import socket
+import sys
 import threading
 import time
 from datetime import datetime
@@ -22,6 +23,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 MAX_BODY = 256 * 1024     # bytes, matches the protocol's body size limit
 SEEN_PER_SESSION = 10000  # seqs remembered per session for duplicate removal
+MAX_SESSIONS = 1000       # sessions kept in memory; the one idle longest is forgotten first
+CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+
+
+def printable(text):
+    """Escape control characters, so a device cannot send terminal escape sequences to the console."""
+    return CONTROL.sub(lambda m: "\\x%02x" % ord(m.group()), text)
 
 
 def safe_name(value):
@@ -82,6 +90,7 @@ class LogServer(ThreadingHTTPServer):
     def open_session(self, session, client):
         sid = session["id"]
         if sid in self.sessions:
+            self.sessions[sid] = self.sessions.pop(sid)  # most recent last, so the cap forgets idle sessions
             return self.sessions[sid]
         start = from_ms(session.get("startedAt")) or datetime.now()
         device = session.get("device") if isinstance(session.get("device"), dict) else {}
@@ -92,13 +101,16 @@ class LogServer(ThreadingHTTPServer):
         # restart the session's file already exists and already has that line.
         if not os.path.exists(state.path):
             received = datetime.now().isoformat(timespec="milliseconds")
-            with open(state.path, "a", encoding="utf-8") as f:
+            with open(state.path, "a", encoding="utf-8", errors="backslashreplace") as f:
                 f.write(json.dumps({"session": session, "client": client, "received": received}, ensure_ascii=False) + "\n")
         self.sessions[sid] = state
-        print("== session %s | app %s %s %s (%s) | device %s OS %s at %s | tags %s" % (
+        while len(self.sessions) > MAX_SESSIONS:
+            # A forgotten session that returns keeps its file; it only loses duplicate removal for earlier seqs.
+            self.sessions.pop(next(iter(self.sessions)))
+        print(printable("== session %s | app %s %s %s (%s) | device %s OS %s at %s | tags %s" % (
             sid, app.get("id"), json.dumps(app.get("title")), app.get("version"), app.get("build"),
-            device.get("model"), device.get("os"), client, json.dumps(session.get("tags") or {})))
-        print("== writing %s" % state.path)
+            device.get("model"), device.get("os"), client, json.dumps(session.get("tags") or {}))))
+        print(printable("== writing %s" % state.path))
         return state
 
     def accept(self, batch, client=None):
@@ -133,7 +145,7 @@ class LogServer(ThreadingHTTPServer):
 
         lines = [json.dumps(dict(r, session_id=sid, received=received), ensure_ascii=False) for r in records]
         if lines:
-            with open(state.path, "a", encoding="utf-8") as f:
+            with open(state.path, "a", encoding="utf-8", errors="backslashreplace") as f:
                 f.write("\n".join(lines) + "\n")
         # Remember seqs only after the write, so a failed write can be retried by the device.
         for seq in new_seqs:
@@ -143,10 +155,10 @@ class LogServer(ThreadingHTTPServer):
         for r in records:
             t = from_ms(r.get("t"))
             data = r.get("data")
-            print("%s %-5s %s: %s%s" % (
+            print(printable("%s %-5s %s: %s%s" % (
                 t.strftime("%H:%M:%S.%f")[:-3] if t else "--:--:--.---",
                 str(r.get("lvl", "")).upper(), r.get("tag", ""), r.get("msg", ""),
-                " " + json.dumps(data, ensure_ascii=False) if data is not None else ""))
+                " " + json.dumps(data, ensure_ascii=False) if data is not None else "")))
 
 
 class LogHandler(BaseHTTPRequestHandler):
@@ -223,6 +235,9 @@ def main():
     parser.add_argument("--log-dir", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs"),
                         help="directory for the per-session .jsonl files (default server/logs)")
     args = parser.parse_args()
+    # A console that cannot show a character gets an escape instead of an error that leaves the device unanswered.
+    if hasattr(sys.stdout, "reconfigure"):  # absent under pythonw and some IDE consoles
+        sys.stdout.reconfigure(errors="backslashreplace")
 
     server = LogServer((args.host, args.port), args.log_dir)
     host = get_local_ip() if args.host in ("0.0.0.0", "") else args.host

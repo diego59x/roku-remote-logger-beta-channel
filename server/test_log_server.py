@@ -12,7 +12,8 @@ import tempfile
 import threading
 import unittest
 
-from LogLocalServer import MAX_BODY, LogServer
+import LogLocalServer
+from LogLocalServer import MAX_BODY, LogServer, printable
 
 
 def batch(sid, seqs, dropped=0, model="4802X"):
@@ -164,6 +165,37 @@ class LogServerTest(unittest.TestCase):
         self.assertEqual(self.request("POST", "/log", "hello")[0], 404)
         self.assertEqual(self.request("GET", "/v1/logs")[0], 404)
         self.assertEqual(self.request("PUT", "/v1/logs", "{}")[0], 404)
+
+    def test_console_escapes_control_characters(self):
+        b = batch("esc1", [1])
+        b["entries"][0]["tag"] = "T\x1b]0;owned\x07"
+        b["entries"][0]["msg"] = "m\x1b[2J\x9b"
+        status, _, console = self.request("POST", "/v1/logs", b)
+        self.assertEqual(status, 204)
+        self.assertNotIn("\x1b", console)
+        self.assertNotIn("\x9b", console)
+        self.assertIn("T\\x1b]0;owned\\x07: m\\x1b[2J\\x9b", console)
+        self.assertEqual(printable("tab\there"), "tab\\x09here")
+
+    def test_lone_surrogate_written(self):
+        body = json.dumps(batch("surr1", [1])).replace('"entry 1"', '"bad \\ud800 text"')
+        status, _, _ = self.request("POST", "/v1/logs", body)
+        self.assertEqual(status, 204)
+        self.assertEqual(len(self.session_lines("surr1")), 1)
+
+    def test_oldest_session_forgotten(self):
+        limit = LogLocalServer.MAX_SESSIONS
+        LogLocalServer.MAX_SESSIONS = 2
+        try:
+            for sid in ("cap1", "cap2"):
+                self.request("POST", "/v1/logs", batch(sid, [1]))
+            self.request("POST", "/v1/logs", batch("cap1", [2]))  # cap1 is still sending
+            self.request("POST", "/v1/logs", batch("cap3", [1]))
+            self.assertEqual(list(self.server.sessions), ["cap1", "cap3"])
+            self.request("POST", "/v1/logs", batch("cap2", [2]))  # cap2 returns after being forgotten
+            self.assertEqual([l["seq"] for l in self.session_lines("cap2")], [1, 2])
+        finally:
+            LogLocalServer.MAX_SESSIONS = limit
 
     def test_filename_sanitised(self):
         status, _, _ = self.request("POST", "/v1/logs", batch("../../evil", [1], model="../../x"))
