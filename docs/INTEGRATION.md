@@ -81,7 +81,7 @@ m.log = rokuremotelogger_RemoteLogger("HomeScreen")
 m.log.info("row loaded")
 ```
 
-The facade's methods (`info`, `warn` and so on) and the `remoteLogger` field on `m.global` keep their names. The prefix is the name the package is installed under. To pick a shorter one, install under an alias: `ropm install logger@github:diego59x/roku-remote-logger-beta-channel` gives `logger_RemoteLogger` and `logger_RemoteLoggerTask`.
+The facade's methods (`info`, `warn` and so on) and the `remoteLogger` field on `m.global` keep their names. The prefix is the name the package is installed under. To pick a shorter one, install under an alias: `ropm install logger@npm:roku-remote-logger` gives `logger_RemoteLogger` and `logger_RemoteLoggerTask`. Before the package is on npm, install from the repository: `ropm install logger@github:diego59x/roku-remote-logger-beta-channel`.
 
 ## 2. Initialise
 
@@ -126,6 +126,12 @@ end sub
 Nothing is needed on resume for the logger: the Task carries on, and a request cut off by the suspend is retried. The sample channel does this; see `sample/components/MainScene.brs`.
 
 Without Instant Resume, the app ends when `main()` returns, so call `RemoteLogger_flush()` before that. Requests that have not finished when the app ends are lost.
+
+After a crash nothing is kept: entries still queued are gone. Roku passes the reason the app last ended to the next launch, in `lastExitOrTerminationReason`: in `main()`'s arguments, or in `arg.launchParams` on resume. Log it once the logger has started:
+
+```brightscript
+log.info("launched", { "lastExit": args.lastExitOrTerminationReason })
+```
 
 ## 3. Connect
 
@@ -302,7 +308,7 @@ The sample channel loads a library built from [`sample-complib/`](../sample-comp
 
 ### Logging from Task threads
 
-It works the same way, with one cost to know about: a log call from a Task thread crosses to the render thread. Measured, an enabled call costs about 200 µs from a Task and about 60 µs on the render thread; with the logger off, about 3 µs. Keep logging out of tight loops in Tasks, or raise the level for them. See [Architecture: measured cost](ARCHITECTURE.md#measured-cost).
+It works the same way, with one cost to know about: a log call from a Task thread crosses to the render thread. Measured, an enabled call costs about 420 µs from a Task on a low-end device (about 200 µs on a mid-range one) and 60–75 µs on the render thread; with the logger off, about 4 µs. Keep logging out of tight loops in Tasks, or raise the level for them. See [Architecture: measured cost](ARCHITECTURE.md#measured-cost).
 
 ## 4. Decide who gets it
 
