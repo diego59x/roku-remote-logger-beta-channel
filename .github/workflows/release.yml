@@ -52,7 +52,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      - run: npm install -g npm@11 # trusted publishing needs npm 11.5.1 or later
+      - run: npm install -g npm@11.21.3 # trusted publishing needs npm 11.5.1 or later
       - name: Release notes from CHANGELOG.md
         run: |
           version=${GITHUB_REF_NAME#v}

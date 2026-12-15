@@ -8,7 +8,7 @@ Milestones are in order, and each one leaves something usable. They carry exit c
 | [M1 Core pipeline](#m1-core-pipeline) | Logs travel from a sample channel to the server in batches | Done |
 | [M2 Integration](#m2-integration) | An existing app adopts the library without touching call sites | Done |
 | [M3 Resilience and performance](#m3-resilience-and-performance) | Safe to leave on for a whole beta session | In progress |
-| [M4 Server tools](#m4-server-tools) | Logs from several devices are easy to follow and search with standard tools | Not started |
+| [M4 Server tools](#m4-server-tools) | Logs from several devices are easy to follow and search with standard tools | In progress |
 | [M5 Hardening](#m5-hardening) | Usable outside a trusted local network | Not started |
 
 A milestone's status changes to Done only when its "Done when" holds on a device.
@@ -77,6 +77,8 @@ Make the output worth reading, without growing the server. It stays one Python f
 - Documented one-liners for following and filtering: `tail -f`, `grep`, `jq`.
 
 **Done when:** two devices log at once and a reader can follow either one live with `tail -f` and search both afterwards with `grep` or `jq`.
+
+**Status:** every item above is built into `server/LogLocalServer.py`; the check with two devices at once is still to do.
 
 ## M5 Hardening
 

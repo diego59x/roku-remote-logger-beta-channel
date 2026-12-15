@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the design. Milestones M1 and M2 are built and M3 is in progress; the parts the [roadmap](ROADMAP.md) assigns to M4 or later are not built yet.
+This document describes the design. Milestones M1 and M2 are done; M3 is in progress, and the M4 server features are built but not yet checked with two devices. The parts the [roadmap](ROADMAP.md) assigns to M5 are not built yet.
 
 ## Goals
 
@@ -165,7 +165,7 @@ All values are fixed once `RemoteLogger_init` has run. To log at another level, 
 - **Start.** `RemoteLogger_init` runs once, on the render thread or in `main()` after `screen.show()` and `m.global = screen.getGlobalNode()`. Calling it again is a no-op.
 - **Suspend and resume.** With Instant Resume, the host calls `RemoteLogger_flush()` from the scene's `customSuspend`, and sets `allowBackgroundTask` so the requests have 5 seconds to finish. Resume needs no call and nothing in it waits on the logger: the Task carries on, and a request cut off by the suspend times out and is retried. See [Integration: suspend and exit](INTEGRATION.md#suspend-and-exit).
 - **Exit.** A user exit (Home, or a Back the app does not handle) ends the app at once, and entries still queued are lost. When the app ends itself, the host calls `RemoteLogger_flush()` and ends about 1.5 s later. Requests that have not finished when the app ends are lost. Nothing is kept for the next launch (see [Open questions](#open-questions)).
-- **Stop.** The Task watches a cancel field that it reads itself, so the host can stop it without interrupting it mid-request.
+- **Stop.** The Task watches an internal cancel field that it reads itself, so it can stop without being interrupted mid-request. It is not public API: the logger runs until the app ends, and `RemoteLogger_init` does not start it again after a stop.
 
 ## Failure behaviour
 
@@ -184,8 +184,8 @@ Dropped counts travel in the next successful batch, so the reader knows the log 
 ## Security
 
 - **Personal data.** The library cannot tell what is sensitive. The host app is responsible for what it logs. A redaction hook is planned in M5.
-- **Transport.** The bundled server speaks plain HTTP and is for a trusted local network. HTTPS endpoints work with `SetCertificatesFile` alone; the library does not call `InitClientCertificates`, which Roku has deprecated.
-- **Access.** The `headers` option lets a deployment require a token. The bundled server does not check one until M5. A token goes to whatever endpoint the logger is given, so it must not travel with an endpoint taken from launch parameters.
+- **Transport.** The bundled server speaks plain HTTP and is for a trusted local network. For HTTPS endpoints the library calls `SetCertificatesFile` alone, not `InitClientCertificates`, which Roku has deprecated; HTTPS is not yet tested end to end (M5).
+- **Access.** The `headers` option lets a deployment require a token. The bundled server does not check one until M5. A token goes to whatever endpoint the logger is given, so it must not travel with an endpoint taken from launch parameters. Any code in the app can read the configuration, `headers` included, from the Task on `m.global`, and that includes component libraries loaded at run time.
 - **Exposure.** The master switch defaults to off. A public build should not be able to turn the logger on without a deliberate act by the host app.
 
 ## Open questions
