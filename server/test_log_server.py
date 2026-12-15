@@ -76,9 +76,19 @@ class LogServerTest(unittest.TestCase):
         self.assertEqual(len([r for r in records if "session" in r]), 1)
         first = records[0]
         self.assertEqual(first["session"]["app"]["id"], "dev")
+        self.assertEqual(first["session"]["app"]["title"], "Beta A")
         self.assertEqual(first["session"]["tags"], {"tester": "qa-01"})
         self.assertEqual(first["client"], "127.0.0.1")
         self.assertIn("received", first)
+
+    def test_session_record_not_repeated_after_restart(self):
+        self.request("POST", "/v1/logs", batch("restart1", [1]))
+        del self.server.sessions["restart1"]  # what a server restart forgets
+        self.request("POST", "/v1/logs", batch("restart1", [2]))
+        path = glob.glob(os.path.join(self.log_dir, "*_restart1.jsonl"))[0]
+        with open(path, encoding="utf-8") as f:
+            records = [json.loads(line) for line in f]
+        self.assertEqual(["session" in r for r in records], [True, False, False])
 
     def test_health_check(self):
         status, text, _ = self.request("GET", "/")

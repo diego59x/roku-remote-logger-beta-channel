@@ -88,10 +88,12 @@ class LogServer(ThreadingHTTPServer):
         app = session.get("app") if isinstance(session.get("app"), dict) else {}
         name = "%s_%s_%s.jsonl" % (start.strftime("%Y%m%d-%H%M%S"), safe_name(device.get("model")), safe_name(sid))
         state = Session(os.path.join(self.log_dir, name))
-        # The first line of every file says which channel and device it came from.
-        received = datetime.now().isoformat(timespec="milliseconds")
-        with open(state.path, "a", encoding="utf-8") as f:
-            f.write(json.dumps({"session": session, "client": client, "received": received}, ensure_ascii=False) + "\n")
+        # The first line of every file says which channel and device it came from. After a server
+        # restart the session's file already exists and already has that line.
+        if not os.path.exists(state.path):
+            received = datetime.now().isoformat(timespec="milliseconds")
+            with open(state.path, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"session": session, "client": client, "received": received}, ensure_ascii=False) + "\n")
         self.sessions[sid] = state
         print("== session %s | app %s %s %s (%s) | device %s OS %s at %s | tags %s" % (
             sid, app.get("id"), json.dumps(app.get("title")), app.get("version"), app.get("build"),
