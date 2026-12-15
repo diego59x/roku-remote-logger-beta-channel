@@ -85,7 +85,8 @@ Take it beyond the developer's desk.
 - HTTPS endpoints tested end to end.
 - Token check on the server, sent through the `headers` option.
 - Redaction hook: the host app supplies a function that cleans an entry before it leaves the device.
-- Change the level or switch the logger off from the server during a session.- Guidance for hosting the server where remote testers can reach it.
+- Change the level or switch the logger off from the server during a session.
+- Guidance for hosting the server where remote testers can reach it.
 
 **Done when:** a tester on another network sends logs over HTTPS with a token, and a stray device without the token is refused.
 

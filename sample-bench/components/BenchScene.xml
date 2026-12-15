@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="BenchScene" extends="Scene">
+    <interface>
+        <field id="launchArgs" type="assocarray" onChange="onLaunchArgs" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/RemoteLogger.brs" />
+    <script type="text/brightscript" uri="pkg:/source/Bench.brs" />
+    <script type="text/brightscript" uri="pkg:/components/BenchScene.brs" />
+    <children>
+        <Label id="status" translation="[96, 96]" text="Measuring" />
+        <Timer id="start" duration="3" />
+    </children>
+</component>

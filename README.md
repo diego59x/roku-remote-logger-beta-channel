@@ -4,7 +4,7 @@ A BrightScript/SceneGraph library that ships logs from a running Roku channel to
 
 It exists for the builds where the debug console is out of reach: beta channels, QA builds on retail devices, and field devices on someone else's network. Those builds have no telnet on port 8085, so a problem that only reproduces there leaves no trace.
 
-> **Status: M2 done.** The core pipeline works end to end on a device, an app with its own logger connects through one adapter, and the library installs by copy, `ropm`, git submodule or inside a component library. The public API and configuration keys are frozen: see [Architecture: public API](docs/ARCHITECTURE.md#public-api).
+> **Status: M2 done, M3 in progress. Latest release: [v1.0.0](CHANGELOG.md).** The core pipeline works end to end on a device, an app with its own logger connects through one adapter, and the library installs by copy, `ropm`, git submodule or inside a component library. The public API and configuration keys are frozen: see [Architecture: public API](docs/ARCHITECTURE.md#public-api).
 
 ## What it does
 
@@ -72,6 +72,19 @@ To try it with the sample channel, sideload `out/channel.zip` (see [Build](#buil
 
 If the host app already has a logger, do not add call sites. Write an adapter instead: see [Integration](docs/INTEGRATION.md).
 
+## Using it in an app
+
+**It is ready to integrate.** The public API is frozen, and the work left in the roadmap adds to it without breaking it. Install a released version, from npm (`ropm install roku-remote-logger`) or a `v*` tag, and update when the [changelog](CHANGELOG.md) says why.
+
+**Instant Resume.** Call `RemoteLogger_flush()` in the scene's `customSuspend` and set `allowBackgroundTask`, or queued entries wait until the app resumes. A launch after the first resumes the app, so read the logger settings in `customResume` as well as in `main()`. See [Integration: suspend and exit](docs/INTEGRATION.md#suspend-and-exit).
+
+**Component libraries.** The library needs no hosting of its own:
+
+- The channel package holds the Task component and calls `RemoteLogger_init`. That part sends the logs.
+- Each component library that logs carries a copy of the facade file, `RemoteLogger.brs`. It reaches the channel's logger through `m.global`, so it ships wherever that library is already hosted. Create the library's components after `RemoteLogger_init`, or their loggers stay silent.
+
+Shipping the logger itself as a remote component library is not supported: whoever controls that URL would run code in every app that loads it. A demo library, like the sample's, can be hosted for free on GitHub Pages or through jsDelivr from a release tag. See [Integration: code that runs in a component library](docs/INTEGRATION.md#code-that-runs-in-a-component-library).
+
 ## Documentation
 
 | Document | Read it to learn |
@@ -87,6 +100,7 @@ If the host app already has a logger, do not add call sites. Write an adapter in
 src/          the library (plain BrightScript)
 sample/       a channel that exercises the library on a device
 sample-sequence/ a separate channel that starts logging after a five-Right-key sequence and endpoint entry
+sample-bench/ a channel that measures what one log call costs
 server/       log receiver
 docs/         these documents
 ```
@@ -106,6 +120,8 @@ The build first packages `sample-complib/` as a component library (`out/complib/
 
 Build the sequence-gated channel separately with `npm run build:sequence`; it writes `out/sample-sequence.zip`. Enter the logger endpoint as a URL, for example `http://192.168.1.25:8085/v1/logs`.
 
+Build the cost measurement channel with `npm run build:bench`; it writes `out/sample-bench.zip`. See [Architecture: measured cost](docs/ARCHITECTURE.md#measured-cost).
+
 Lint and format (`bslint.json`, `bsfmt.json`):
 
 ```bash
@@ -121,6 +137,17 @@ npm test
 ```
 
 This compiles the Rooibos test suite for CI. The test package holds the library (`src/`) and the specs (`tests/`, placed under `source/tests`), but not the sample channel: Rooibos generates its own `main` for it. To execute it on a Roku device, configure `ROKU_HOST` (and `ROKU_PASSWORD` if needed), then run `npm run test:device`. For a Roku Cloud Emulator, set `ROKU_RCE_TOKEN` and pass either `--esn <ESN>` or `--instance-url <URL>` to the script.
+
+## Releases
+
+Releases follow [Semantic Versioning](https://semver.org): the [public API](docs/ARCHITECTURE.md#public-api) changes only in a major version. Each release has a `vX.Y.Z` tag, a GitHub release with its notes from [CHANGELOG.md](CHANGELOG.md), and the same version on npm as `roku-remote-logger`.
+
+To release:
+
+1. In a pull request, set `version` in `package.json` and add a section for it at the top of `CHANGELOG.md`. CI checks that the two match (`npm run check:version`).
+2. After the merge, tag `main`: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+3. Create the GitHub release from the tag, with that version's changelog section as its notes.
+4. Publish to npm from the tagged commit: `npm publish`. The package holds `src/` and these documents only; check with `npm pack --dry-run`.
 
 ## Safety
 

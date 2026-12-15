@@ -100,6 +100,30 @@ A log call on a hot path must stay cheap. These rules are requirements, and mile
 4. Do not format on the caller's thread. The facade passes the message and the data object as given (a non-string message is converted to a string); the Task serialises them.
 5. Disabled means absent. No Task node is created and facades hold nothing.
 
+### Measured cost
+
+What one log call costs the thread that makes it, in microseconds. Measured with `sample-bench/`: 5000 calls per case, three launches per row, range over the launches. Level `info`. Two devices: a low-end Roku Premiere (3920MX, Roku OS 16.1.4) and a mid-range Roku Streaming Stick 4K (3820X2, Roku OS 16.0.4).
+
+| Device | Logger | Thread | Below the level | No data | Small data (2 keys) | Larger data (20 keys) |
+|---|---|---|---|---|---|---|
+| Premiere | Disabled | Render | 4.2–4.8 | 4.0–4.2 | 4.2–4.4 | 4.0–4.4 |
+| Premiere | Disabled | Task | 4.2 | 4.2–4.4 | 4.2–4.6 | 4.2–4.8 |
+| Premiere | Enabled | Render | 10.8–11.6 | 71–75 | 74–76 | 105–108 |
+| Premiere | Enabled | Task | 11.0–14.4 | 408–429 | 410–431 | 462–484 |
+| Stick 4K | Disabled | Render | 3.8–4.6 | 3.2–4.0 | 3.2 | 3.2 |
+| Stick 4K | Disabled | Task | 3.2 | 3.0–3.2 | 3.2 | 3.2 |
+| Stick 4K | Enabled | Render | 8.2–8.6 | 59–60 | 61–62 | 85–86 |
+| Stick 4K | Enabled | Task | 7.6–7.8 | 189–201 | 198–209 | 232–265 |
+
+The loop itself costs 1.4–2.2 µs per call on the Premiere and 1.0–1.4 µs on the Stick 4K (a no-op method with the same arguments), so the library adds 2–3 µs when it is disabled.
+
+- **Disabled and filtered calls are cheap on both devices.** A public build with the logger off pays 2–3 µs per call; an enabled logger pays 7–12 µs for a call below its level.
+- **An enabled call from a Task is the expensive case,** because the field write crosses to the render thread. On the Premiere it costs about 420 µs, almost six times a render-thread call; on the Stick 4K about 200 µs, three times. On the Premiere, 10 calls from a Task cost 4 ms of that Task's time: it matters in a loop, not for a few calls a second.
+- **Data size adds to the copy.** Twenty string values add 25–30 µs on the render thread and 30–60 µs from a Task.
+- These numbers include the logger Task working at the same time: each launch logs 30,000 entries, far more than the queue holds, so the Task is busy throughout. They are an upper bound for steady logging.
+
+To repeat: `npm run build:bench`, sideload `out/sample-bench.zip`, and read the `BENCH` lines on the debug console. Launch it with `remoteLog=<endpoint>` for the enabled rows and without for the disabled ones.
+
 ## Public API
 
 Frozen at the end of M2. A change to anything in this section breaks host apps, and is made only in a release that says so. Additions do not break host apps.
@@ -140,7 +164,7 @@ All values are fixed once `RemoteLogger_init` has run. To log at another level, 
 
 - **Start.** `RemoteLogger_init` runs once, on the render thread or in `main()` after `screen.show()`. Calling it again is a no-op.
 - **Suspend and resume.** With Instant Resume, the host calls `RemoteLogger_flush()` from the scene's `customSuspend`, and sets `allowBackgroundTask` so the requests have 5 seconds to finish. Resume needs no call and nothing in it waits on the logger: the Task carries on, and a request cut off by the suspend times out and is retried. See [Integration: suspend and exit](INTEGRATION.md#suspend-and-exit).
-- **Exit.** The host calls `RemoteLogger_flush()` before `main()` returns. Requests that have not finished when the app ends are lost, and so are entries still queued; a later milestone may keep a short tail of `error` entries for the next launch.
+- **Exit.** The host calls `RemoteLogger_flush()` before `main()` returns. Requests that have not finished when the app ends are lost, and so are entries still queued. Nothing is kept for the next launch (see [Open questions](#open-questions)).
 - **Stop.** The Task watches a cancel field that it reads itself, so the host can stop it without interrupting it mid-request.
 
 ## Failure behaviour
@@ -168,7 +192,11 @@ Dropped counts travel in the next successful batch, so the reader knows the log 
 
 Each is settled by measurement on a device in the milestone named.
 
-1. **Write strategy from Task threads (M3).** Direct write per entry is simplest but costs one rendezvous each time a non-render thread logs. The alternative is a small buffer in the facade that is flushed in groups, which cuts rendezvous but can hold entries back in a quiet component. M1 ships direct write (a facade buffers only until the Task is ready); buffering becomes an option if M3 profiling shows the need.
-2. **Entry hand-off field type (M3).** An `assocarray` field with `alwaysNotify`, or a node child per entry. M1 ships the `assocarray` field; M3 measures the copy cost.
-3. **Persisted tail (M3).** The registry is small. Whether keeping the last few `error` entries across a crash is worth the space is decided once the size of a typical entry is known.
+1. **Write strategy from Task threads (M3).** Direct write per entry is simplest but costs one rendezvous each time a non-render thread logs. The alternative is a small buffer in the facade that is flushed in groups, which cuts rendezvous but can hold entries back in a quiet component. Measured in M3 (see [Measured cost](#measured-cost)): an enabled call from a Task costs about 420 µs on a low-end Premiere and about 200 µs on a Stick 4K. Decided: direct write stays. The cost falls only on enabled builds and only on Tasks that log often; a buffer would hold entries back and lose them when a Task ends without flushing. A Task that logs in a loop should log a summary after the loop, or use a higher level.
+2. **Entry hand-off field type (M3).** An `assocarray` field with `alwaysNotify`, or a node child per entry. M1 ships the `assocarray` field. Measured in M3: twenty string values add about 25 µs on the render thread and 30–60 µs from a Task. The `assocarray` field stays; a node child per entry was not measured.
+3. **Persisted tail (M3).** Decided: no persisted tail. A typical entry is about 100 bytes as sent (119 for an `error` entry; measured over 125 entries from the sample), so ten would fit. It is still left out:
+   - A crash gives no chance to write, so the tail would have to be written and flushed on every `error` entry. Roku calls a registry flush time-consuming and asks apps to flush rarely.
+   - The registry is the host app's: 32 KB compressed per developer ID, shared with its own settings.
+   - `error` entries are already sent at once, so a crash loses only what is still in flight.
+   - Roku passes the reason for the last exit to the next launch (`lastExitOrTerminationReason`), and the host can log it; see [Integration: suspend and exit](INTEGRATION.md#suspend-and-exit).
 4. **Capturing system events (later).** Whether to forward `roSystemLog` events (HTTP errors, bandwidth) as entries, or leave that to monitoring vendors.
