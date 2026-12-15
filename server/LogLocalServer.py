@@ -210,7 +210,7 @@ class LogHandler(BaseHTTPRequestHandler):
             print("!! could not write batch: %s" % e)
             return self.reply(500, "could not write log file")
         except (ValueError, RecursionError):  # nested too deep to write back, from a hostile client
-            return self.reply(400, "batch nested too deeply")
+            return self.reply(400, "batch could not be written back as JSON")
         self.reply(204)
 
     def __getattr__(self, name):
