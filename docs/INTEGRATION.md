@@ -68,7 +68,13 @@ The facade's methods (`info`, `warn` and so on) and the `remoteLogger` field on 
 
 ## 2. Initialise
 
-Call `RemoteLogger_init` once, as early as the values are known. It creates the Task node and stores it on `m.global`. It works on the render thread, and from `main()` once `screen.show()` has run, but not before: until then the Task component cannot be created.
+Call `RemoteLogger_init` once, as early as the values are known. It creates the Task node and stores it on `m.global`. It works on the render thread, and from `main()` once `screen.show()` has run, but not before: until then the Task component cannot be created. `main()` has no `m.global` of its own, so set it first; without it `RemoteLogger_init` returns `false` and the loggers stay silent:
+
+```brightscript
+' main(), after screen.show()
+m.global = screen.getGlobalNode()
+RemoteLogger_init(settings)
+```
 
 Do not fix the endpoint or the level in the build. One beta build serves every tester, and each one sends to their own server at the level they choose. Pass the values in from where the tester sets them (see [section 4](#4-decide-who-gets-it)):
 
@@ -141,7 +147,17 @@ end sub
 
 A logger built before `RemoteLogger_init` stays silent (see [section 2](#2-initialise)), so build the scene's loggers again after the call. Loggers in other components and Tasks keep the one they built, and stay silent until the app starts cold. The settings of a running logger do not change on resume. The sample channel does all of this; see `sample/components/MainScene.brs`.
 
-Without Instant Resume, the app ends when `main()` returns, so call `RemoteLogger_flush()` before that. Requests that have not finished when the app ends are lost.
+Without Instant Resume, the app ends when `main()` returns, and so do the requests. Flush, then give them a moment before returning:
+
+```brightscript
+' main(), after the event loop ends; m.global set as in section 2
+if m.global.remoteLogger <> invalid
+    RemoteLogger_flush()
+    sleep(1500) ' measured on a low-end device: enough for the last batch on a local network
+end if
+```
+
+Without the wait the flushed entries are lost: on a Roku Premiere, 10 entries flushed just before `main()` returned all arrived with the wait and none arrived without it.
 
 After a crash nothing is kept: entries still queued are gone. Roku passes the reason the app last ended to the next launch, in `lastExitOrTerminationReason`: in `main()`'s arguments, or in `arg.launchParams` on resume. Log it once the logger has started:
 
