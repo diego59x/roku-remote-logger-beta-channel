@@ -1,0 +1,80 @@
+name: Release
+
+# Runs when a vX.Y.Z tag is pushed. The check job verifies the tagged commit with read-only
+# permissions; only the publish job can mint the npm token, and it installs no dependencies.
+on:
+  push:
+    tags: ["v*.*.*", "!v*.*.*-*"] # prereleases are not published
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Tag is on main and matches package.json
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME is not on main"
+            exit 1
+          fi
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint
+      - run: npm run lint:library
+      - run: npm test
+      - run: npm run format:check
+      - run: npm run check:version
+      - run: python3 -m unittest discover -s server -v
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the GitHub release
+      id-token: write # npm trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # No registry-url: the token setup-node writes to .npmrc would take precedence over trusted publishing.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: npm install -g npm@11 # trusted publishing needs npm 11.5.1 or later
+      - name: Release notes from CHANGELOG.md
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          # The version's section: from its heading to the next heading or the link list.
+          awk -v h="## [$version]" 'index($0, h) == 1 {on = 1; next} on && (/^## \[/ || /^\[[^]]+\]: /) {exit} on' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then echo "::error::no CHANGELOG.md section for $version"; exit 1; fi
+          # Relative links in the changelog point into the repository; make them absolute for the release page.
+          sed -i -E "s#\]\(([^:#)][^:)]*)\)#](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/\1)#g" notes.md
+      - name: Publish to npm
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if npm view "roku-remote-logger@$version" version >/dev/null 2>&1; then
+            echo "roku-remote-logger@$version is already on npm, skipping"
+          else
+            npm publish --provenance --access public
+          fi
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "release $GITHUB_REF_NAME already exists, skipping"
+          else
+            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+          fi
