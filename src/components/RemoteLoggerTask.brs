@@ -38,9 +38,11 @@ sub RemoteLogger_taskRun()
         now = clock.totalMilliseconds()
 
         code = invalid
+        entryEvent = false
         if type(msg) = "roSGNodeEvent"
             field = msg.getField()
             if field = "entry"
+                entryEvent = true
                 entry = msg.getData()
                 ' Numbered on arrival, so entries lost to queue overflow leave a gap in seq.
                 nextSeq = RemoteLogger_resequence([entry], nextSeq)
@@ -113,11 +115,12 @@ sub RemoteLogger_taskRun()
             urgent = urgent and count > 0
         end if
 
-        if count <> queued
+        ' A status field write waits for the render thread, so skip it on entry events, the busy path.
+        if not entryEvent and count <> queued
             queued = count
             m.top.queued = queued
         end if
-        if lost <> dropped
+        if not entryEvent and lost <> dropped
             dropped = lost
             m.top.dropped = dropped
         end if

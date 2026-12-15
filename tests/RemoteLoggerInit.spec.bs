@@ -61,6 +61,11 @@ namespace tests
             m.assertEqual(config.sessionTags, {})
         end sub
 
+        @it("caps the flush interval at an hour")
+        sub capsFlushInterval()
+            m.assertEqual(RemoteLogger_normalizeConfig({ flushIntervalMs: 2000 * 1000000 }).flushIntervalMs, 3600000)
+        end sub
+
         @it("canonicalises the level")
         sub canonicalLevel()
             m.assertEqual(RemoteLogger_normalizeConfig({ level: "WARN" }).level, "warn")
