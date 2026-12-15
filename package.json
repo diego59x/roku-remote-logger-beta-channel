@@ -2,9 +2,9 @@
   "name": "roku-remote-logger",
   "version": "1.0.0",
   "description": "Sends a Roku channel's logs to a server on the network, for beta and QA builds.",
-  "author": "Juan Carlos Joya Carvajal",
+  "author": "Diego Alvarez (https://github.com/diego59x)",
   "contributors": [
-    "Diego Alvarez (https://github.com/diego59x)"
+    "Juan Carlos Joya Carvajal (https://github.com/jack1590)"
   ],
   "license": "MIT",
   "keywords": [
