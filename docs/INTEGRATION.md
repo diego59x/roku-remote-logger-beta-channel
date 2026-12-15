@@ -113,7 +113,7 @@ To find a channel's sessions, search the first lines, for example `jq -r 'select
 
 The library sends entries every `flushIntervalMs`, and `error` entries at once. When the app is suspended or ends itself, entries that are still queued go nowhere unless the app asks for them. `RemoteLogger_flush()` sends everything queued now, and logging carries on afterwards.
 
-With Instant Resume (`sdk_instant_resume=1` and `run_as_process=1` in the manifest), Roku calls the scene's suspend handler on Home, on Back (Roku OS 12 and later) and when the screensaver starts. The scene names its handlers in its XML, `<customization suspendhandler="customSuspend" resumehandler="customResume"/>`; a sub with that name alone is never called. Tasks stop with the app unless the scene allows background tasks; with them allowed, the requests have 5 seconds to finish. The screensaver gives no such time.
+With Instant Resume (`sdk_instant_resume=1` and `run_as_process=1` in the manifest), Roku calls the scene's suspend handler on Home, on Back (Roku OS 12 and later) and when the screensaver starts. The scene names its handlers in its XML, one element each: `<customization suspendhandler="customSuspend" />` and `<customization resumehandler="customResume" />`, as in `sample/components/MainScene.xml`. A sub with that name alone is never called. Tasks stop with the app unless the scene allows background tasks; with them allowed, the requests have 5 seconds to finish. The screensaver gives no such time.
 
 ```brightscript
 ' main(), after CreateScene

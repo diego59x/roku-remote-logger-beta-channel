@@ -30,7 +30,7 @@ One beta build serves every tester. Nothing about the logger is fixed in the bui
    # Log server listening. Device endpoint: http://192.168.1.20:8085/v1/logs
    ```
 
-   Each session is written to its own file in `server/logs/`: a first line that names the channel and the device, then one JSON entry per line: follow it with `tail -f server/logs/*.jsonl` and filter it with `jq`, for example `jq -c 'select(.lvl == "error")' server/logs/*.jsonl`.
+   Each session is written to its own file in `server/logs/`: a first line that names the channel and the device, then one JSON entry per line: follow it with `tail -f server/logs/*.jsonl` and filter it with `jq`, for example `jq -c 'select(.lvl == "error")' server/logs/*.jsonl`, or search them with `grep`, for example `grep -l '"title": "My Channel Beta"' server/logs/*.jsonl`.
 
 2. Start the library once, with the values the tester chose at launch. The sample reads them from deep-link parameters: `main()` hands them to the scene after `screen.show()`, and the scene starts the library when they arrive:
 
@@ -152,7 +152,7 @@ The tag starts the [release workflow](.github/workflows/release.yml). It checks 
 The workflow publishes through npm trusted publishing, with no token stored in the repository. npm requires the package to exist before the workflow can be connected, so the first version goes in this order:
 
 1. Merge the release pull request.
-2. From a clean checkout of the merged commit on `main` (no stray files under `src/`, which would ship for good): `npm login`, then `npm publish --access public`. The package holds `src/` and these documents only; check with `npm pack --dry-run`.
+2. From a clean checkout of the merged commit on `main` (no stray files under `src/`, which would ship for good): `npm login`, then `npm publish --access public`. The package holds `src/`, `README.md`, `LICENSE`, `CHANGELOG.md` and `package.json`; check with `npm pack --dry-run`.
 3. On npmjs.com, in the package's settings, add a trusted publisher: GitHub Actions, repository `diego59x/roku-remote-logger-beta-channel`, workflow `release.yml`.
 4. Push the tag. The workflow finds the version on npm, skips publishing, and creates the GitHub release.
 
