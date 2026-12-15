@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the design. Milestone M1 implements the core of it; the parts the [roadmap](ROADMAP.md) assigns to M2 or later are not built yet.
+This document describes the design. Milestones M1 and M2 are built and M3 is in progress; the parts the [roadmap](ROADMAP.md) assigns to M4 or later are not built yet.
 
 ## Goals
 
@@ -185,7 +185,7 @@ Dropped counts travel in the next successful batch, so the reader knows the log 
 
 - **Personal data.** The library cannot tell what is sensitive. The host app is responsible for what it logs. A redaction hook is planned in M5.
 - **Transport.** The bundled server speaks plain HTTP and is for a trusted local network. HTTPS endpoints work with `SetCertificatesFile` alone; the library does not call `InitClientCertificates`, which Roku has deprecated.
-- **Access.** The `headers` option lets a deployment require a token. The bundled server does not check one until M5.
+- **Access.** The `headers` option lets a deployment require a token. The bundled server does not check one until M5. A token goes to whatever endpoint the logger is given, so it must not travel with an endpoint taken from launch parameters.
 - **Exposure.** The master switch defaults to off. A public build should not be able to turn the logger on without a deliberate act by the host app.
 
 ## Open questions

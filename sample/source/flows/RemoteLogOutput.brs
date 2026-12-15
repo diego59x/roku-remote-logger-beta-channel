@@ -25,6 +25,6 @@ end sub
 sub RemoteLogOutput_handleLog(message as string, level as integer, context as string, params as dynamic)
     m.inner.handleLog(message, level, context, params)
     ' The host's "no params" marker would otherwise arrive as data on every entry.
-    if RemoteLogger_isString(params) and params = m.noParams then params = invalid
+    if GetInterface(params, "ifString") <> invalid and params = m.noParams then params = invalid
     m.remote.write(m.levels[level], context, message, params)
 end sub
