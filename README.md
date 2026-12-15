@@ -147,12 +147,14 @@ To release:
 1. In a pull request, set `version` in `package.json` and add a section for it at the top of `CHANGELOG.md`. CI checks that the two match (`npm run check:version`).
 2. After the merge, tag `main` and push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 
-The tag starts the [release workflow](.github/workflows/release.yml). It checks that the tag matches `package.json`, runs every check, publishes the tagged commit to npm with provenance, and creates the GitHub release with that version's changelog section as its notes. A version already on npm, or a release that already exists, is skipped, so a failed run can be re-run from the Actions tab.
+The tag starts the [release workflow](.github/workflows/release.yml). It checks that the tagged commit is on `main` and matches `package.json`, and runs every check. Then a separate job, the only one allowed to publish, puts the tagged commit on npm with provenance and creates the GitHub release with that version's changelog section as its notes. A version already on npm, or a release that already exists, is skipped, so a failed run can be re-run from the Actions tab. Prerelease tags such as `v1.1.0-beta.1` do not start it.
 
-The workflow publishes through npm trusted publishing, with no token stored in the repository. npm requires the package to exist first, so the first version is published by hand, and then the package owner connects the workflow once:
+The workflow publishes through npm trusted publishing, with no token stored in the repository. npm requires the package to exist before the workflow can be connected, so the first version goes in this order:
 
-1. From the tagged commit: `npm login`, then `npm publish --access public`. The package holds `src/` and these documents only; check with `npm pack --dry-run`.
-2. On npmjs.com, in the package's settings, add a trusted publisher: GitHub Actions, repository `diego59x/roku-remote-logger-beta-channel`, workflow `release.yml`.
+1. Merge the release pull request.
+2. From `main`: `npm login`, then `npm publish --access public`. The package holds `src/` and these documents only; check with `npm pack --dry-run`.
+3. On npmjs.com, in the package's settings, add a trusted publisher: GitHub Actions, repository `diego59x/roku-remote-logger-beta-channel`, workflow `release.yml`.
+4. Push the tag. The workflow finds the version on npm, skips publishing, and creates the GitHub release.
 
 ## Safety
 
