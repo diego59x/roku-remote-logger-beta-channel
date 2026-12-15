@@ -35,6 +35,7 @@
     "build:complib": "bsc --project bsconfig-complib.json",
     "build:sequence": "bsc --project bsconfig-sequence.json",
     "build:bench": "bsc --project bsconfig-bench.json",
+    "build:soak": "bsc --project bsconfig-soak.json",
     "lint": "bslint --lintConfig bslint.json",
     "lint:library": "bslint --lintConfig bslint-library.json",
     "test": "bsc --project bsconfig-test.json",

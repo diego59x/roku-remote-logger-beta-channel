@@ -1,0 +1,9 @@
+{
+  "rootDir": ".",
+  "files": [
+    { "src": "src/**/*", "dest": "" },
+    { "src": "sample-soak/**/*", "dest": "" }
+  ],
+  "createPackage": true,
+  "outFile": "out/sample-soak.zip"
+}

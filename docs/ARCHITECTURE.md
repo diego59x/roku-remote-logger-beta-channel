@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the design. Milestones M1 and M2 are done; M3 is in progress, and the M4 server features are built but not yet checked with two devices. The parts the [roadmap](ROADMAP.md) assigns to M5 are not built yet.
+This document describes the design. Milestones M1 to M3 are done, and the M4 server features are built but not yet checked with two devices. The parts the [roadmap](ROADMAP.md) assigns to M5 are not built yet.
 
 ## Goals
 
@@ -124,6 +124,17 @@ The loop itself costs 1.4–2.2 µs per call on the Premiere and 1.0–1.4 µs o
 
 To repeat: `npm run build:bench`, sideload `out/sample-bench.zip`, and read the `BENCH` lines on the debug console. Launch it with `remoteLog=<endpoint>` for the enabled rows and without for the disabled ones.
 
+### Long run
+
+One hour on the Premiere (3920MX, Roku OS 16.1.4) with `sample-soak/`: the scene logs every 0.2 s and a Task every second, about six entries a second, with the default settings (`maxQueue` 500). The server ran for the first 30 minutes, was off for the next 15, and ran again for the last 15. Memory was read from ECP `query/chanperf` every minute.
+
+- 21,885 entries were made: 17,249 received, 4,636 counted as dropped, none received twice. The dropped entries were exactly those between the last batch before the outage and the 500 newest, which the queue kept.
+- The first batch after the server returned arrived 1.2 s later and carried the drop report. Outside the outage, the longest wait between deliveries was 5.2 s.
+- Anonymous memory was 3.5–3.6 MB until the outage, rose to 3.8 MB while the queue filled, and stayed at 3.8 MB to the end.
+- In an earlier run with no remote input, both threads stopped making entries 30 minutes after launch and started again only at the next key press; nothing was lost. The measured run pressed a key the app ignores once a minute, and a long test needs the same.
+
+To repeat: `npm run build:soak`, sideload `out/sample-soak.zip`, launch it with `remoteLog=<endpoint>`, send a key once a minute, and stop and restart the server on the schedule above. The highest `seq` received should equal the entries received plus the `dropped` counts.
+
 ## Public API
 
 Frozen at the end of M2. A change to anything in this section breaks host apps, and is made only in a release that says so. Additions do not break host apps.
@@ -139,7 +150,7 @@ Frozen at the end of M2. A change to anything in this section breaks host apps, 
 | The keys in [Configuration](#configuration) | Config keys | Names, meanings and defaults as listed. |
 | `RemoteLoggerTask` | Component | Must be in the package; host code does not create it. |
 
-Everything else is internal and may change: every other `RemoteLogger_` function, the facade's other fields, and the fields of the Task node on `m.global`. M3 may change how entries reach the Task (see [Open questions](#open-questions)). With `ropm`, every name in the table gets the install prefix; see [Integration: with ropm](INTEGRATION.md#with-ropm).
+Everything else is internal and may change: every other `RemoteLogger_` function, the facade's other fields, and the fields of the Task node on `m.global`. With `ropm`, every name in the table gets the install prefix; see [Integration: with ropm](INTEGRATION.md#with-ropm).
 
 ## Configuration
 

@@ -4,7 +4,7 @@ A BrightScript/SceneGraph library that ships logs from a running Roku channel to
 
 It exists for the builds where the debug console is out of reach: beta channels, QA builds on retail devices, and field devices on someone else's network. Those builds have no telnet on port 8085, so a problem that only reproduces there leaves no trace.
 
-> **Status: M2 done, M3 in progress. Latest release: [v1.0.0](CHANGELOG.md).** The core pipeline works end to end on a device, an app with its own logger connects through one adapter, and the library installs by copy, `ropm`, git submodule or inside a component library. The public API and configuration keys are frozen: see [Architecture: public API](docs/ARCHITECTURE.md#public-api).
+> **Status: M3 done. Latest release: [v1.0.0](CHANGELOG.md).** The core pipeline works end to end on a device, an app with its own logger connects through one adapter, and the library installs by copy, `ropm`, git submodule or inside a component library. The public API and configuration keys are frozen: see [Architecture: public API](docs/ARCHITECTURE.md#public-api).
 
 ## What it does
 
@@ -101,6 +101,7 @@ src/          the library (plain BrightScript)
 sample/       a channel that exercises the library on a device
 sample-sequence/ a separate channel that starts logging after a five-Right-key sequence and endpoint entry
 sample-bench/ a channel that measures what one log call costs
+sample-soak/  a channel that logs steadily for long-run tests
 server/       log receiver
 docs/         these documents
 ```
@@ -121,6 +122,8 @@ The build first packages `sample-complib/` as a component library (`out/complib/
 Build the sequence-gated channel separately with `npm run build:sequence`; it writes `out/sample-sequence.zip`. Enter the logger endpoint as a URL, for example `http://192.168.1.25:8085/v1/logs`.
 
 Build the cost measurement channel with `npm run build:bench`; it writes `out/sample-bench.zip`. See [Architecture: measured cost](docs/ARCHITECTURE.md#measured-cost).
+
+Build the long-run channel with `npm run build:soak`; it writes `out/sample-soak.zip`. See [Architecture: long run](docs/ARCHITECTURE.md#long-run).
 
 Lint and format (`bslint.json`, `bsfmt.json`):
 
