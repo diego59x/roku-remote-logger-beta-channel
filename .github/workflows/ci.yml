@@ -21,3 +21,4 @@ jobs:
       - run: npm run lint:library
       - run: npm test
       - run: npm run format:check
+      - run: npm run check:version
