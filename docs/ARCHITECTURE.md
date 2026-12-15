@@ -150,9 +150,9 @@ The host app passes one object to `RemoteLogger_init`. Where the values come fro
 | `enabled` | Master switch | `false` |
 | `endpoint` | Full URL of the server's log route | none; required when enabled |
 | `level` | Minimum level for the session: `error`, `warn`, `info`, `debug`, `trace` | `info` |
-| `batchSize` | Entries per request | 20 |
+| `batchSize` | Entries per request, at most 1,000 | 20 |
 | `flushIntervalMs` | Longest wait before a partial batch is sent, at most 3,600,000 (an hour) | 2000 |
-| `maxQueue` | Ring buffer capacity | 500 |
+| `maxQueue` | Ring buffer capacity, at most 10,000 | 500 |
 | `headers` | Extra HTTP headers, for example an auth token | none |
 | `sessionTags` | Free-form labels added to the envelope, for example tester name or build flavour. Up to 8 KiB as JSON; larger tags are left out | none |
 

@@ -45,6 +45,11 @@ def from_ms(ms):
         return None
 
 
+def reject_constant(name):
+    """NaN and Infinity are not JSON; writing them back would make the session file unreadable to strict readers."""
+    raise ValueError("%s is not valid JSON" % name)
+
+
 def validate(batch):
     """Return an error reason, or None when the batch is valid protocol v1."""
     if not isinstance(batch, dict):
@@ -182,8 +187,8 @@ class LogHandler(BaseHTTPRequestHandler):
             self.close_connection = True  # the unread body stays on the socket
             return self.reply(413, "body larger than %d bytes" % MAX_BODY)
         try:
-            batch = json.loads(self.rfile.read(length).decode("utf-8"))
-        except ValueError:
+            batch = json.loads(self.rfile.read(length).decode("utf-8"), parse_constant=reject_constant)
+        except (ValueError, RecursionError):  # RecursionError: deeply nested input on older Pythons
             return self.reply(400, "body is not valid JSON")
         error = validate(batch)
         if error:

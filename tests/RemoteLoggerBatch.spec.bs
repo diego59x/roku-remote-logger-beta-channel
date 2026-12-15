@@ -130,6 +130,15 @@ namespace tests
             m.assertTrue(Instr(1, bodyJson, """startedAt"":") > 0)
         end sub
 
+        @it("keeps an entry whose message is not valid UTF-8")
+        sub keepsUnencodableEntry()
+            bytes = CreateObject("roByteArray")
+            bytes.FromHexString("c328ffa0")
+            json = RemoteLogger_entryJson(m.entry(7, bytes.ToAsciiString()))
+            m.assertNotEqual(json, "")
+            m.assertEqual(ParseJson(json).seq, 7)
+        end sub
+
         @it("respects the configured entry limit")
         sub respectsEntryLimit()
             chunks = RemoteLogger_splitEntries(m.session(), [m.entry(1, "one"), m.entry(2, "two"), m.entry(3, "three")], 0, 2)
