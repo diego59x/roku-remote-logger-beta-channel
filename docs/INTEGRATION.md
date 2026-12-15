@@ -123,7 +123,22 @@ sub customResume(arg as dynamic)
 end sub
 ```
 
-Nothing is needed on resume for the logger: the Task carries on, and a request cut off by the suspend is retried. The sample channel does this; see `sample/components/MainScene.brs`.
+A logger that is already running needs nothing on resume: the Task carries on, and a request cut off by the suspend is retried.
+
+With Instant Resume, `main()` runs only for the first launch. A later launch, including one with a deep link, resumes the app, and its parameters arrive in `customResume` as `arg.launchParams`. A sideload starts the app without parameters, and every launch after that is a resume. If the logger settings come from launch parameters, read them in `customResume` too, and start the logger there when it is not running:
+
+```brightscript
+sub customResume(arg as dynamic)
+    params = arg.launchParams
+    if params <> invalid and params.remoteLog <> invalid and not m.global.hasField("remoteLogger")
+        RemoteLogger_init({ enabled: true, endpoint: params.remoteLog, level: params.remoteLogLevel })
+        m.log = RemoteLogger("MainScene") ' build the scene's loggers again
+    end if
+    m.top.allowBackgroundTask = true
+end sub
+```
+
+A logger built before `RemoteLogger_init` stays silent (see [section 2](#2-initialise)), so build the scene's loggers again after the call. Loggers in other components and Tasks keep the one they built, and stay silent until the app starts cold. The settings of a running logger do not change on resume. The sample channel does all of this; see `sample/components/MainScene.brs`.
 
 Without Instant Resume, the app ends when `main()` returns, so call `RemoteLogger_flush()` before that. Requests that have not finished when the app ends are lost.
 
@@ -337,7 +352,7 @@ RemoteLogger_init({
 })
 ```
 
-The parameter names are the host app's choice. To log at another level, relaunch with another value.
+The parameter names are the host app's choice. To log at another level, relaunch with another value. With Instant Resume, a launch usually resumes the app, so `main()` does not see the parameters: see [Suspend and exit](#suspend-and-exit).
 
 **A public build must ignore these parameters.** Anyone on the device's network can send a deep link through ECP, and so could point the channel's logs at a server of their own. Read the parameters only in a beta or QA build, or behind a flag that the public audience never gets.
 
