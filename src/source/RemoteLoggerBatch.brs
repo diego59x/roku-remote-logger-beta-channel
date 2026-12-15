@@ -10,7 +10,11 @@ function RemoteLogger_sessionEnvelope(config as object) as object
     ' Clean the tags like entry data, so a node in them neither breaks every body nor prints a console error.
     tags = RemoteLogger_safeData(config.sessionTags, 1, { truncated: false, scalars: RemoteLogger_jsonScalarTypes() })
     ' 8 KiB at most, so the session never crowds the entries out of a request.
-    if FormatJson(tags) = "" or RemoteLogger_bodyByteLength(FormatJson(tags)) > 8192 then tags = {}
+    if FormatJson(tags) = "" then tags = {}
+    if RemoteLogger_bodyByteLength(FormatJson(tags)) > 8192
+        print "RemoteLogger: sessionTags are larger than 8 KiB as JSON and are left out"
+        tags = {}
+    end if
     return {
         id: device.getRandomUUID().replace("-", ""),
         "startedAt": clock.asSeconds() * 1000& + clock.getMilliseconds(),
