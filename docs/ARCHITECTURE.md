@@ -162,9 +162,9 @@ All values are fixed once `RemoteLogger_init` has run. To log at another level, 
 
 ## Lifecycle
 
-- **Start.** `RemoteLogger_init` runs once, on the render thread or in `main()` after `screen.show()`. Calling it again is a no-op.
+- **Start.** `RemoteLogger_init` runs once, on the render thread or in `main()` after `screen.show()` and `m.global = screen.getGlobalNode()`. Calling it again is a no-op.
 - **Suspend and resume.** With Instant Resume, the host calls `RemoteLogger_flush()` from the scene's `customSuspend`, and sets `allowBackgroundTask` so the requests have 5 seconds to finish. Resume needs no call and nothing in it waits on the logger: the Task carries on, and a request cut off by the suspend times out and is retried. See [Integration: suspend and exit](INTEGRATION.md#suspend-and-exit).
-- **Exit.** The host calls `RemoteLogger_flush()` before `main()` returns. Requests that have not finished when the app ends are lost, and so are entries still queued. Nothing is kept for the next launch (see [Open questions](#open-questions)).
+- **Exit.** A user exit (Home, or a Back the app does not handle) ends the app at once, and entries still queued are lost. When the app ends itself, the host calls `RemoteLogger_flush()` and ends about 1.5 s later. Requests that have not finished when the app ends are lost. Nothing is kept for the next launch (see [Open questions](#open-questions)).
 - **Stop.** The Task watches a cancel field that it reads itself, so the host can stop it without interrupting it mid-request.
 
 ## Failure behaviour
