@@ -1,5 +1,5 @@
 ' Logs without end, for the hour-long resilience run: 5 entries a second from the render thread and
-' 1 a second from a Task. Launch with remoteLog=<endpoint>. See docs/ARCHITECTURE.md#resilience-run.
+' 1 a second from a Task. Launch with remoteLog=<endpoint>. See docs/ARCHITECTURE.md#long-run.
 sub Main(args as dynamic)
     screen = CreateObject("roSGScreen")
     port = CreateObject("roMessagePort")

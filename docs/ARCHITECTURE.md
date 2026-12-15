@@ -92,7 +92,7 @@ sequenceDiagram
 
 ## Performance rules
 
-A log call on a hot path must stay cheap. These rules are requirements, and milestone M3 verifies them with a profiler.
+A log call on a hot path must stay cheap. These rules are requirements, and M3 checked them with `sample-bench/`: see [Measured cost](#measured-cost).
 
 1. Filter by level before any allocation.
 2. Cache the level and the node reference when the facade is created. Do not read configuration per call.
@@ -126,14 +126,14 @@ To repeat: `npm run build:bench`, sideload `out/sample-bench.zip`, and read the 
 
 ### Long run
 
-One hour on the Premiere (3920MX, Roku OS 16.1.4) with `sample-soak/`: the scene logs every 0.2 s and a Task every second, about six entries a second, with the default settings (`maxQueue` 500). The server ran for the first 30 minutes, was off for the next 15, and ran again for the last 15. Memory was read from ECP `query/chanperf` every minute.
+One hour on the Premiere (3920MX, Roku OS 16.1.4) with `sample-soak/`: the scene logs every 0.2 s and a Task every second, about six entries a second, with the default settings (`maxQueue` 500). The server ran for the first 30 minutes, was off for about 15, and ran again to the end. Memory is the `anon` value of ECP `query/chanperf`, read every minute.
 
-- 21,885 entries were made: 17,249 received, 4,636 counted as dropped, none received twice. The dropped entries were exactly those between the last batch before the outage and the 500 newest, which the queue kept.
+- 21,885 entries were made: 17,249 received, 4,636 counted as dropped, none received twice. The dropped entries were exactly those between the last batch before the outage and the newest ones, which the queue (500) and the batch being retried kept.
 - The first batch after the server returned arrived 1.2 s later and carried the drop report. Outside the outage, the longest wait between deliveries was 5.2 s.
-- Anonymous memory was 3.5–3.6 MB until the outage, rose to 3.8 MB while the queue filled, and stayed at 3.8 MB to the end.
-- In an earlier run with no remote input, both threads stopped making entries 30 minutes after launch and started again only at the next key press; nothing was lost. The measured run pressed a key the app ignores once a minute, and a long test needs the same.
+- Memory was 3.5–3.6 MB until the outage and rose to 3.8 MB while the queue filled to `maxQueue`. It stayed at 3.8 MB for the last 25 minutes, with no further growth.
+- With no remote input, the device's screensaver starts after 30 minutes, and the app makes no entries on either thread while it shows, even without Instant Resume. A control run with no input saw the screensaver in ECP `query/active-app` in the same minute the entries stopped; nothing made was lost. The measured run pressed a key the app ignores once a minute, and a long test needs the same, or a longer screensaver wait.
 
-To repeat: `npm run build:soak`, sideload `out/sample-soak.zip`, launch it with `remoteLog=<endpoint>`, send a key once a minute, and stop and restart the server on the schedule above. The highest `seq` received should equal the entries received plus the `dropped` counts.
+To repeat: `npm run build:soak`, sideload `out/sample-soak.zip`, launch it with `remoteLog=<endpoint>`, send a key the app ignores once a minute (`curl -d '' http://<device-ip>:8060/keypress/Right`), and stop and restart the server on the schedule above. The highest `seq` received should equal the entries received plus the `dropped` counts.
 
 ## Public API
 

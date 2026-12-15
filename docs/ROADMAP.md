@@ -67,7 +67,7 @@ Make it safe to forget it is on.
 
 **Done when:** an hour-long session with the server switched off halfway shows no growth in memory, no stall, and a correct dropped count after the server returns; and the measured per-call cost is written down.
 
-**Result:** done, on a Roku Premiere (OS 16.1.4). Over an hour with the server off from minute 30 to minute 45, every entry made was either received or counted as dropped, delivery resumed 1.2 s after the server returned, and memory rose from 3.6 MB to 3.8 MB while the queue filled and then stayed flat. Details in [Architecture: long run](ARCHITECTURE.md#long-run). The per-call cost is in [Architecture: measured cost](ARCHITECTURE.md#measured-cost).
+**Result:** done, on a Roku Premiere (OS 16.1.4). Over an hour with the server off for about 15 minutes from minute 30, every entry made was either received or counted as dropped, delivery resumed 1.2 s after the server returned, and memory rose from 3.6 MB to 3.8 MB while the queue filled to `maxQueue` and then stayed at that level, with no further growth, for the last 25 minutes. Details in [Architecture: long run](ARCHITECTURE.md#long-run). The per-call cost is in [Architecture: measured cost](ARCHITECTURE.md#measured-cost).
 
 ## M4 Server tools
 
