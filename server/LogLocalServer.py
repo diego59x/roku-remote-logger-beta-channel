@@ -23,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 MAX_BODY = 256 * 1024     # bytes, matches the protocol's body size limit
 SEEN_PER_SESSION = 10000  # seqs remembered per session for duplicate removal
-MAX_SESSIONS = 1000       # sessions kept in memory; the oldest is forgotten first
+MAX_SESSIONS = 1000       # sessions kept in memory; the one idle longest is forgotten first
 CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 
 
@@ -90,6 +90,7 @@ class LogServer(ThreadingHTTPServer):
     def open_session(self, session, client):
         sid = session["id"]
         if sid in self.sessions:
+            self.sessions[sid] = self.sessions.pop(sid)  # most recent last, so the cap forgets idle sessions
             return self.sessions[sid]
         start = from_ms(session.get("startedAt")) or datetime.now()
         device = session.get("device") if isinstance(session.get("device"), dict) else {}
@@ -235,7 +236,8 @@ def main():
                         help="directory for the per-session .jsonl files (default server/logs)")
     args = parser.parse_args()
     # A console that cannot show a character gets an escape instead of an error that leaves the device unanswered.
-    sys.stdout.reconfigure(errors="backslashreplace")
+    if hasattr(sys.stdout, "reconfigure"):  # absent under pythonw and some IDE consoles
+        sys.stdout.reconfigure(errors="backslashreplace")
 
     server = LogServer((args.host, args.port), args.log_dir)
     host = get_local_ip() if args.host in ("0.0.0.0", "") else args.host

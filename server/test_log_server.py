@@ -187,10 +187,13 @@ class LogServerTest(unittest.TestCase):
         limit = LogLocalServer.MAX_SESSIONS
         LogLocalServer.MAX_SESSIONS = 2
         try:
-            for sid in ("cap1", "cap2", "cap3"):
+            for sid in ("cap1", "cap2"):
                 self.request("POST", "/v1/logs", batch(sid, [1]))
-            self.assertNotIn("cap1", self.server.sessions)
-            self.assertIn("cap3", self.server.sessions)
+            self.request("POST", "/v1/logs", batch("cap1", [2]))  # cap1 is still sending
+            self.request("POST", "/v1/logs", batch("cap3", [1]))
+            self.assertEqual(list(self.server.sessions), ["cap1", "cap3"])
+            self.request("POST", "/v1/logs", batch("cap2", [2]))  # cap2 returns after being forgotten
+            self.assertEqual([l["seq"] for l in self.session_lines("cap2")], [1, 2])
         finally:
             LogLocalServer.MAX_SESSIONS = limit
 
