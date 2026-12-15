@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="SoakScene" extends="Scene">
+    <interface>
+        <field id="launchArgs" type="assocarray" onChange="onLaunchArgs" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/RemoteLogger.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SoakScene.brs" />
+    <children>
+        <Label id="status" translation="[96, 96]" text="Starting" />
+        <Timer id="tick" duration="0.2" repeat="true" />
+    </children>
+</component>

@@ -14,6 +14,6 @@ First release.
 - Requests stay under 256 KiB: a batch is split at entry boundaries, and an entry too large for one request loses its data and is marked `truncated`.
 - Installs by copy, `ropm`, git submodule, or inside a component library. Adapter recipes for four kinds of existing host logger.
 - `server/LogLocalServer.py`, a receiver on the Python standard library that prints entries and writes one file per session. The first line of each file names the channel (id, title, version, build), the device, the tags and the sender address, so logs from several channels and devices at once stay apart.
-- In the repository, not in the npm package: the receiver above, and `sample-bench/`, which measures what one log call costs; results for a low-end and a mid-range device are in [Architecture: measured cost](docs/ARCHITECTURE.md#measured-cost).
+- In the repository, not in the npm package: the receiver above, and `sample-bench/`, which measures what one log call costs; results for a low-end and a mid-range device are in [Architecture: measured cost](docs/ARCHITECTURE.md#measured-cost). Also `sample-soak/`, for long-run tests; an hour with a 15-minute server outage is in [Architecture: long run](docs/ARCHITECTURE.md#long-run).
 
 [1.0.0]: https://github.com/diego59x/roku-remote-logger-beta-channel/releases/tag/v1.0.0

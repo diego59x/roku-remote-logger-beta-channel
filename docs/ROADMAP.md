@@ -7,7 +7,7 @@ Milestones are in order, and each one leaves something usable. They carry exit c
 | [M0 Foundations](#m0-foundations) | A repository others can build, test and contribute to | Done |
 | [M1 Core pipeline](#m1-core-pipeline) | Logs travel from a sample channel to the server in batches | Done |
 | [M2 Integration](#m2-integration) | An existing app adopts the library without touching call sites | Done |
-| [M3 Resilience and performance](#m3-resilience-and-performance) | Safe to leave on for a whole beta session | In progress |
+| [M3 Resilience and performance](#m3-resilience-and-performance) | Safe to leave on for a whole beta session | Done |
 | [M4 Server tools](#m4-server-tools) | Logs from several devices are easy to follow and search with standard tools | In progress |
 | [M5 Hardening](#m5-hardening) | Usable outside a trusted local network | Not started |
 
@@ -66,6 +66,8 @@ Make it safe to forget it is on.
 - Publish the measured cost in the documentation.
 
 **Done when:** an hour-long session with the server switched off halfway shows no growth in memory, no stall, and a correct dropped count after the server returns; and the measured per-call cost is written down.
+
+**Result:** done, on a Roku Premiere (OS 16.1.4). Over an hour with the server off for about 15 minutes from minute 30, every entry made was either received or counted as dropped, delivery resumed 1.2 s after the server returned, and memory rose from 3.6 MB to 3.8 MB while the queue filled to `maxQueue` and then stayed at that level, with no further growth, for the last 25 minutes. Details in [Architecture: long run](ARCHITECTURE.md#long-run). The per-call cost is in [Architecture: measured cost](ARCHITECTURE.md#measured-cost).
 
 ## M4 Server tools
 

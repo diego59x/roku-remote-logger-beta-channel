@@ -8,6 +8,7 @@
         "sample/**/*.brs",
         "sample-sequence/**/*.brs",
         "sample-bench/**/*.brs",
+        "sample-soak/**/*.brs",
         "sample-complib/**/*.brs",
         "tests/**/*.bs"
     ]
