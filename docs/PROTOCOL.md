@@ -70,7 +70,7 @@ From most to least severe: `error`, `warn`, `info`, `debug`, `trace`.
 |---|---|
 | Entries per batch | 20 |
 | Message length | 4,000 characters, then truncated |
-| Body size | 256 KiB (262,144 UTF-8 bytes). The server refuses a larger body with `413`; the device splits batches at entry boundaries. If one entry alone exceeds the limit, its `data` is omitted and `truncated` is set. If session tags alone exceed the limit, they are omitted from requests. |
+| Body size | 256 KiB (262,144 UTF-8 bytes). The server refuses a larger body with `413`; the device splits batches at entry boundaries. If one entry alone exceeds the limit, its `data` is omitted and `truncated` is set. Session tags larger than 8 KiB as JSON are left out. |
 
 Entries retain their order across split requests. The `dropped` count is included in the first request; if that request fails, its count and entries are reported by a later request when possible.
 

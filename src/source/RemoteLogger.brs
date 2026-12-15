@@ -75,6 +75,8 @@ function RemoteLogger_normalizeConfig(config as dynamic) as object
         normalized.endpoint = config.endpoint
         normalized.enabled = GetInterface(config.enabled, "ifBoolean") <> invalid and config.enabled
     end if
+    ' Larger values overflow the Task's integer clock arithmetic.
+    if normalized.flushIntervalMs > 3600000 then normalized.flushIntervalMs = 3600000
     if RemoteLogger_isAssocArray(config.headers) then normalized.headers = config.headers
     if RemoteLogger_isAssocArray(config.sessionTags) then normalized.sessionTags = config.sessionTags
     return normalized
@@ -112,7 +114,7 @@ function RemoteLogger_toStr(value as dynamic) as string
     return "<" + type(value) + ">"
 end function
 
-sub RemoteLogger_facadeWrite(level as dynamic, tag as dynamic, message as dynamic, data as dynamic)
+sub RemoteLogger_facadeWrite(level as dynamic, tag as dynamic, message as dynamic, data = invalid as dynamic)
     if m.node = invalid then return
     value = RemoteLogger_levelValue(level, m.levels)
     if value > m.minLevel then return

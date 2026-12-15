@@ -151,10 +151,10 @@ The host app passes one object to `RemoteLogger_init`. Where the values come fro
 | `endpoint` | Full URL of the server's log route | none; required when enabled |
 | `level` | Minimum level for the session: `error`, `warn`, `info`, `debug`, `trace` | `info` |
 | `batchSize` | Entries per request | 20 |
-| `flushIntervalMs` | Longest wait before a partial batch is sent | 2000 |
+| `flushIntervalMs` | Longest wait before a partial batch is sent, at most 3,600,000 (an hour) | 2000 |
 | `maxQueue` | Ring buffer capacity | 500 |
 | `headers` | Extra HTTP headers, for example an auth token | none |
-| `sessionTags` | Free-form labels added to the envelope, for example tester name or build flavour | none |
+| `sessionTags` | Free-form labels added to the envelope, for example tester name or build flavour. Up to 8 KiB as JSON; larger tags are left out | none |
 
 The level is chosen at launch, not at build time. It reaches the app the same way the endpoint does (a deep link parameter, a registry value, a remote flag), so a tester picks the level for a session without a new build. See [Integration: decide who gets it](INTEGRATION.md#4-decide-who-gets-it).
 

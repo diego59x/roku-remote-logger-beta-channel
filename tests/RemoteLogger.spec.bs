@@ -99,6 +99,13 @@ namespace tests
             m.assertEqual(entry.data, { state: "playing" })
         end sub
 
+        @it("takes write without data")
+        sub writeWithoutData()
+            RemoteLogger("Player").write("info", "Other", "no data")
+            m.assertEqual(m.sink.entry.msg, "no data")
+            m.assertInvalid(m.sink.entry.data)
+        end sub
+
         @it("sends an unknown level as info")
         sub unknownLevelSentAsInfo()
             logger = RemoteLogger("Test")

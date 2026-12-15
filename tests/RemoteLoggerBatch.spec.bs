@@ -49,6 +49,12 @@ namespace tests
             m.assertNotEqual(RemoteLogger_sessionEnvelope({ sessionTags: {} }).id, RemoteLogger_sessionEnvelope({ sessionTags: {} }).id)
         end sub
 
+        @it("drops session tags larger than 8 KiB")
+        sub dropsLargeSessionTags()
+            s = RemoteLogger_sessionEnvelope({ sessionTags: { payload: m.longString(9000, "x") } })
+            m.assertEqual(s.tags, {})
+        end sub
+
         @it("replaces a node in the session tags and keeps the other tags")
         sub envelopeCleansTags()
             s = RemoteLogger_sessionEnvelope({ sessionTags: { tester: "qa-01", screen: CreateObject("roSGNode", "Node") } })
@@ -121,6 +127,7 @@ namespace tests
             body = ParseJson(bodyJson)
             m.assertTrue(RemoteLogger_bodyByteLength(bodyJson) <= 262144)
             m.assertEqual(body.session.tags, {})
+            m.assertTrue(Instr(1, bodyJson, """startedAt"":") > 0)
         end sub
 
         @it("respects the configured entry limit")
