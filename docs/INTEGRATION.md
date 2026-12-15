@@ -147,20 +147,29 @@ end sub
 
 A logger built before `RemoteLogger_init` stays silent (see [section 2](#2-initialise)), so build the scene's loggers again after the call. Loggers in other components and Tasks keep the one they built, and stay silent until the app starts cold. The settings of a running logger do not change on resume. The sample channel does all of this; see `sample/components/MainScene.brs`.
 
-Without Instant Resume, the app ends when `main()` returns, and so do the requests. Flush, then give them a moment before returning:
+Without Instant Resume, a user exit through Home, or a Back the app does not handle, ends the app at once: no code runs after it, so entries still queued are lost. Entries go out every `flushIntervalMs` and `error` entries at once, so a shorter interval leaves less behind.
+
+When the app ends itself, for example after an exit dialog or a Back it handles on its root screen, flush first and end about 1.5 s later, so the requests can finish:
 
 ```brightscript
-' main(), after the event loop ends
-m.global = screen.getGlobalNode() ' main() has no m.global of its own
-if m.global.remoteLogger <> invalid
+' the scene, when the app decides to exit
+sub exitAfterFlush()
     RemoteLogger_flush()
-    sleep(1500) ' measured on a low-end device: enough for the last batch on a local network
-end if
+    timer = CreateObject("roSGNode", "Timer")
+    timer.duration = 1.5 ' measured on a low-end device: enough for the last batch on a local network
+    timer.observeField("fire", "onExitTimer")
+    timer.control = "start"
+    m.exitTimer = timer
+end sub
+
+sub onExitTimer()
+    m.top.exitApp = true ' an interface field main() observes; main() returns when it changes
+end sub
 ```
 
-The wait belongs in `main()` even when the scene starts the logger or calls the flush itself: the requests run until `main()` returns.
+If `main()` itself ends the app, call `RemoteLogger_flush()` and `sleep(1500)` before it returns, after `m.global = screen.getGlobalNode()` (see [section 2](#2-initialise)).
 
-Without the wait the flushed entries are lost: on a Roku Premiere, 10 entries flushed just before `main()` returned all arrived with the wait and none arrived without it.
+Measured on a Roku Premiere with 10 entries queued: Home and an unhandled Back delivered none; a handled Back that closed 1.5 s after the flush delivered all 10; `main()` returning right after a flush delivered none, and after `sleep(1500)` all 10.
 
 After a crash nothing is kept: entries still queued are gone. Roku passes the reason the app last ended to the next launch, in `lastExitOrTerminationReason`: in `main()`'s arguments, or in `arg.launchParams` on resume. Log it once the logger has started:
 
@@ -408,7 +417,7 @@ sequenceDiagram
         Host->>Lib: log calls, direct or through an adapter
         Lib->>Srv: POST /v1/logs (batch)
     end
-    Host->>Lib: RemoteLogger_flush() on suspend, or on exit followed by a short wait
+    Host->>Lib: RemoteLogger_flush() on suspend, or before an exit the app makes
     Lib->>Srv: final batch, best effort
 ```
 
@@ -423,7 +432,7 @@ The library and a monitoring agent can run together. They share nothing but the 
 
 - [ ] Library files are in the build, and the facade script is included in every component that logs.
 - [ ] `RemoteLogger_init` runs once, before the first log that matters.
-- [ ] `RemoteLogger_flush()` runs on suspend, and before exit followed by a short wait in `main()` (see [Suspend and exit](#suspend-and-exit)).
+- [ ] `RemoteLogger_flush()` runs on suspend, and before an exit the app makes itself, which then waits about 1.5 s (see [Suspend and exit](#suspend-and-exit)).
 - [ ] The switch is off in public builds.
 - [ ] No developer-build gate sits in front of the remote call.
 - [ ] The host logger's own level is raised when remote logging is on.

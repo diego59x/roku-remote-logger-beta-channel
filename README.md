@@ -76,7 +76,7 @@ If the host app already has a logger, do not add call sites. Write an adapter in
 
 **It is ready to integrate.** The public API is frozen, and the work left in the roadmap adds to it without breaking it. Install a released version, from npm (`ropm install roku-remote-logger`) or a `v*` tag, and update when the [changelog](CHANGELOG.md) says why.
 
-**Exit and Instant Resume.** Without Instant Resume, call `RemoteLogger_flush()` and wait about 1.5 s before `main()` returns, or the last entries are lost. With it, call `RemoteLogger_flush()` in the scene's `customSuspend` and set `allowBackgroundTask`, or queued entries wait until the app resumes. A launch after the first resumes the app, so read the logger settings in `customResume` as well as in `main()`. See [Integration: suspend and exit](docs/INTEGRATION.md#suspend-and-exit).
+**Exit and Instant Resume.** Without Instant Resume, Home ends the app at once and the last queued entries are lost; when the app ends itself, call `RemoteLogger_flush()` and end about 1.5 s later. With it, call `RemoteLogger_flush()` in the scene's `customSuspend` and set `allowBackgroundTask`, or queued entries wait until the app resumes. A launch after the first resumes the app, so read the logger settings in `customResume` as well as in `main()`. See [Integration: suspend and exit](docs/INTEGRATION.md#suspend-and-exit).
 
 **Component libraries.** The library needs no hosting of its own:
 

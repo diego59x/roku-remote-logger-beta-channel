@@ -53,7 +53,7 @@ end function
 
 ' Sends every queued entry now instead of at the next flush interval; logging carries on.
 ' Call it from the scene's customSuspend handler, with allowBackgroundTask set so the
-' requests can finish, or before main() returns, followed by a short wait (see docs/INTEGRATION.md).
+' requests can finish, or before an exit the app makes itself, followed by a short wait (docs/INTEGRATION.md).
 ' Does nothing when the logger is not running.
 sub RemoteLogger_flush()
     if m.global = invalid then return
