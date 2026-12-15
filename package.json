@@ -1,7 +1,8 @@
 {
   "name": "roku-remote-logger",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Sends a Roku channel's logs to a server on the network, for beta and QA builds.",
+  "author": "Juan Carlos Joya Carvajal",
   "license": "MIT",
   "keywords": [
     "ropm",
@@ -13,8 +14,15 @@
     "type": "git",
     "url": "https://github.com/diego59x/roku-remote-logger-beta-channel.git"
   },
+  "homepage": "https://github.com/diego59x/roku-remote-logger-beta-channel#readme",
+  "bugs": {
+    "url": "https://github.com/diego59x/roku-remote-logger-beta-channel/issues"
+  },
   "files": [
-    "src/**/*"
+    "src/**/*",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "ropm": {
     "packageRootDir": "src"
@@ -29,7 +37,8 @@
     "test": "bsc --project bsconfig-test.json",
     "test:device": "rooibos --project bsconfig-test.json",
     "format": "bsfmt --write",
-    "format:check": "bsfmt --check"
+    "format:check": "bsfmt --check",
+    "check:version": "node -e \"const v=require('./package.json').version;if(!require('fs').readFileSync('CHANGELOG.md','utf8').includes('## ['+v+']')){console.error('CHANGELOG.md has no section for '+v);process.exit(1)}\""
   },
   "devDependencies": {
     "@rokucommunity/bslint": "0.8.47",

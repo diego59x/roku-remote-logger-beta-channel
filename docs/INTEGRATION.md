@@ -81,7 +81,7 @@ m.log = rokuremotelogger_RemoteLogger("HomeScreen")
 m.log.info("row loaded")
 ```
 
-The facade's methods (`info`, `warn` and so on) and the `remoteLogger` field on `m.global` keep their names. The prefix is the name the package is installed under. To pick a shorter one, install under an alias: `ropm install logger@github:diego59x/roku-remote-logger-beta-channel` gives `logger_RemoteLogger` and `logger_RemoteLoggerTask`.
+The facade's methods (`info`, `warn` and so on) and the `remoteLogger` field on `m.global` keep their names. The prefix is the name the package is installed under. To pick a shorter one, install under an alias: `ropm install logger@npm:roku-remote-logger` gives `logger_RemoteLogger` and `logger_RemoteLoggerTask`. Before the package is on npm, install from the repository: `ropm install logger@github:diego59x/roku-remote-logger-beta-channel`.
 
 ## 2. Initialise
 
