@@ -111,7 +111,7 @@ To find a channel's sessions, search the first lines, for example `jq -r 'select
 
 ### Suspend and exit
 
-The library sends entries every `flushIntervalMs`, and `error` entries at once. When the app is suspended or exits, entries that are still queued go nowhere unless the app asks for them. `RemoteLogger_flush()` sends everything queued now, and logging carries on afterwards.
+The library sends entries every `flushIntervalMs`, and `error` entries at once. When the app is suspended or ends itself, entries that are still queued go nowhere unless the app asks for them. `RemoteLogger_flush()` sends everything queued now, and logging carries on afterwards.
 
 With Instant Resume, Roku calls the scene's `customSuspend` on Home, on Back (Roku OS 12 and later) and when the screensaver starts. Tasks stop with the app unless the scene allows background tasks; with them allowed, the requests have 5 seconds to finish. The screensaver gives no such time.
 
@@ -154,6 +154,10 @@ When the app ends itself, for example after an exit dialog or a Back it handles 
 ```brightscript
 ' the scene, when the app decides to exit
 sub exitAfterFlush()
+    if m.global.remoteLogger = invalid
+        m.top.exitApp = true ' logger off: nothing to wait for
+        return
+    end if
     RemoteLogger_flush()
     timer = CreateObject("roSGNode", "Timer")
     timer.duration = 1.5 ' measured on a low-end device: enough for the last batch on a local network
