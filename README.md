@@ -145,9 +145,14 @@ Releases follow [Semantic Versioning](https://semver.org): the [public API](docs
 To release:
 
 1. In a pull request, set `version` in `package.json` and add a section for it at the top of `CHANGELOG.md`. CI checks that the two match (`npm run check:version`).
-2. After the merge, tag `main`: `git tag vX.Y.Z && git push origin vX.Y.Z`.
-3. Create the GitHub release from the tag, with that version's changelog section as its notes.
-4. Publish to npm from the tagged commit: `npm publish`. The package holds `src/` and these documents only; check with `npm pack --dry-run`.
+2. After the merge, tag `main` and push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+
+The tag starts the [release workflow](.github/workflows/release.yml). It checks that the tag matches `package.json`, runs every check, publishes the tagged commit to npm with provenance, and creates the GitHub release with that version's changelog section as its notes. A version already on npm, or a release that already exists, is skipped, so a failed run can be re-run from the Actions tab.
+
+The workflow publishes through npm trusted publishing, with no token stored in the repository. npm requires the package to exist first, so the first version is published by hand, and then the package owner connects the workflow once:
+
+1. From the tagged commit: `npm login`, then `npm publish --access public`. The package holds `src/` and these documents only; check with `npm pack --dry-run`.
+2. On npmjs.com, in the package's settings, add a trusted publisher: GitHub Actions, repository `diego59x/roku-remote-logger-beta-channel`, workflow `release.yml`.
 
 ## Safety
 
