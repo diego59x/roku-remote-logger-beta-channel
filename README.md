@@ -30,7 +30,7 @@ One beta build serves every tester. Nothing about the logger is fixed in the bui
    # Log server listening. Device endpoint: http://192.168.1.20:8085/v1/logs
    ```
 
-   Each session is written to its own file in `server/logs/`, one JSON entry per line: follow it with `tail -f server/logs/*.jsonl` and filter it with `jq`, for example `jq -c 'select(.lvl == "error")' server/logs/*.jsonl`.
+   Each session is written to its own file in `server/logs/`: a first line that names the channel and the device, then one JSON entry per line: follow it with `tail -f server/logs/*.jsonl` and filter it with `jq`, for example `jq -c 'select(.lvl == "error")' server/logs/*.jsonl`.
 
 2. Start the library once, with the values the tester chose at launch. The sample reads them from deep-link parameters: `main()` hands them to the scene after `screen.show()`, and the scene starts the library when they arrive:
 

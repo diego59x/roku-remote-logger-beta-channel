@@ -32,7 +32,7 @@ namespace tests
             m.assertTrue(CreateObject("roRegex", "^[0-9a-fA-F]+$", "").isMatch(s.id))
             m.assertEqual(type(s.startedAt), "LongInteger")
             m.assertTrue(s.startedAt > 0)
-            m.assertAAHasKeys(s.app, ["id", "version", "build"])
+            m.assertAAHasKeys(s.app, ["id", "title", "version", "build"])
             m.assertAAHasKeys(s.device, ["model", "os", "locale"])
             m.assertTrue(CreateObject("roRegex", "^\d+\.\d+\.\d+$", "").isMatch(s.device.os))
             m.assertEqual(s.tags, { tester: "qa-01" })

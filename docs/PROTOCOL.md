@@ -19,7 +19,7 @@ One request carries one batch from one session.
   "session": {
     "id": "9f1c2e7a",
     "startedAt": 1794480000000,
-    "app": { "id": "dev", "version": "4.12.0", "build": "381" },
+    "app": { "id": "dev", "title": "My Channel Beta", "version": "4.12.0", "build": "381" },
     "device": { "model": "4802X", "os": "15.0.4", "locale": "en_US" },
     "tags": { "tester": "qa-01" }
   },
@@ -44,7 +44,7 @@ One request carries one batch from one session.
 | `v` | integer | yes | Protocol version |
 | `session.id` | string | yes | Random id, new at each channel launch |
 | `session.startedAt` | integer | yes | Launch time, milliseconds since the Unix epoch |
-| `session.app` | object | yes | Channel id, version and build from the manifest |
+| `session.app` | object | yes | Channel id, title, version and build from the manifest. Every sideloaded channel has the id `dev`, so the title tells two of them apart |
 | `session.device` | object | yes | Model, OS version and locale |
 | `session.tags` | object | no | Labels supplied by the host app |
 | `dropped` | integer | yes | Entries dropped on the device since the last accepted batch |
