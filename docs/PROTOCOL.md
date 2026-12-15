@@ -53,7 +53,7 @@ One request carries one batch from one session.
 | `entries[].lvl` | string | yes | One of the [levels](#levels) |
 | `entries[].tag` | string | yes | Name given to the facade, usually the component |
 | `entries[].msg` | string | yes | The message |
-| `entries[].data` | object | no | Structured data passed with the call |
+| `entries[].data` | any JSON value | no | Structured data passed with the call: usually an object, but an array, string, number or boolean is allowed |
 | `entries[].truncated` | boolean | no | Present and `true` when the message or tag was cut, or part or all of the data was replaced or removed |
 
 The session object is sent with every batch, so the server keeps no state and a batch can be read alone.
@@ -68,7 +68,7 @@ From most to least severe: `error`, `warn`, `info`, `debug`, `trace`.
 
 | Limit | Value |
 |---|---|
-| Entries per batch | 20 |
+| Entries per batch | `batchSize`, 20 by default |
 | Message length | 4,000 characters, then truncated |
 | Body size | 256 KiB (262,144 UTF-8 bytes). The server refuses a larger body with `413`; the device splits batches at entry boundaries. If one entry alone exceeds the limit, its `data` is omitted and `truncated` is set. Session tags larger than 8 KiB as JSON are left out. |
 
@@ -89,6 +89,7 @@ The response body is ignored.
 - Entries inside a batch are in call order for a single thread. Across threads, sort by `t` and then `seq`.
 - A retried batch may arrive twice. A server removes duplicates by `session.id` and `seq`.
 - A gap in `seq` together with a non-zero `dropped` in a later batch means entries were lost on the device.
+- Entries a logger dropped before the Task was ready never got a `seq`, so they are counted in `dropped` without leaving a gap.
 
 ## Health check
 

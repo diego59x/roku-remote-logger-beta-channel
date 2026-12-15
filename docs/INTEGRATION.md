@@ -17,7 +17,7 @@ The library is a handful of plain `.brs` files and one Task component, with no d
 | Method | How |
 |---|---|
 | Copy | Copy the files in `src/source/` into the channel's `source/`, and the files in `src/components/` into its `components/`. Simplest, and works with any build, including a plain zip. |
-| `ropm` | `ropm install roku-remote-logger@github:diego59x/roku-remote-logger-beta-channel`, or `ropm install roku-remote-logger` once it is on npm. Function and component names get a prefix: see [With ropm](#with-ropm). |
+| `ropm` | `ropm install roku-remote-logger@github:diego59x/roku-remote-logger-beta-channel`, or `ropm install roku-remote-logger` from npm. Function and component names get a prefix: see [With ropm](#with-ropm). |
 | Git submodule | Add this repository as a submodule and map its `src/` to the package root in the build's file list: see [With a submodule](#with-a-submodule). |
 
 Each component that logs must include the facade script in its XML. It is one self-contained file:
@@ -50,23 +50,6 @@ Put the submodule outside `source/` and `components/`, for example in `lib/remot
 
 The paths and names are the same as with a copy.
 
-Keep the library's `source` files at the top of `source/`, not in a subfolder: the Task's XML loads them by their full `pkg:/source/...` path. The Task's own files can go in any folder under `components/`.
-
-### With a submodule
-
-Put the submodule outside `source/` and `components/`, for example in `lib/remote-logger`, so the build does not pick up the repository's sample channels and tests. Then map only its `src/` to the package root. With BrighterScript or `roku-deploy`:
-
-```json
-"files": [
-    "manifest",
-    "source/**/*",
-    "components/**/*",
-    { "src": "lib/remote-logger/src/**/*", "dest": "" }
-]
-```
-
-The paths and names are the same as with a copy.
-
 ### With ropm
 
 `ropm` copies the library into `source/roku_modules/rokuremotelogger/` and `components/roku_modules/rokuremotelogger/`, and prefixes every function and component name with `rokuremotelogger_`. Use the prefixed names everywhere this guide shows the plain ones:
@@ -81,7 +64,7 @@ m.log = rokuremotelogger_RemoteLogger("HomeScreen")
 m.log.info("row loaded")
 ```
 
-The facade's methods (`info`, `warn` and so on) and the `remoteLogger` field on `m.global` keep their names. The prefix is the name the package is installed under. To pick a shorter one, install under an alias: `ropm install logger@npm:roku-remote-logger` gives `logger_RemoteLogger` and `logger_RemoteLoggerTask`. Before the package is on npm, install from the repository: `ropm install logger@github:diego59x/roku-remote-logger-beta-channel`.
+The facade's methods (`info`, `warn` and so on) and the `remoteLogger` field on `m.global` keep their names. The prefix is the name the package is installed under. To pick a shorter one, install under an alias: `ropm install logger@npm:roku-remote-logger` gives `logger_RemoteLogger` and `logger_RemoteLoggerTask`. To install from the repository instead: `ropm install logger@github:diego59x/roku-remote-logger-beta-channel`.
 
 ## 2. Initialise
 
@@ -259,7 +242,7 @@ function RemoteLogOutput(inner as object) as object
 
         handleLog: sub(message as string, level as integer, context as string, params as dynamic)
             m.inner.handleLog(message, level, context, params)          ' print as before
-            if RemoteLogger_isString(params) and params = m.noParams then params = invalid
+            if GetInterface(params, "ifString") <> invalid and params = m.noParams then params = invalid
             m.remote.write(m.levels[level], context, message, params)   ' and send
         end sub
 
@@ -379,6 +362,8 @@ RemoteLogger_init({
 The parameter names are the host app's choice. To log at another level, relaunch with another value. With Instant Resume, a launch usually resumes the app, so `main()` does not see the parameters: see [Suspend and exit](#suspend-and-exit).
 
 **A public build must ignore these parameters.** Anyone on the device's network can send a deep link through ECP, and so could point the channel's logs at a server of their own. Read the parameters only in a beta or QA build, or behind a flag that the public audience never gets.
+
+The same applies to `headers`: they go to whatever endpoint the logger is given. When the endpoint comes from launch parameters, do not put a secret such as an auth token in `headers`, or a deep link can send it to someone else's server.
 
 ## 5. Verify
 
