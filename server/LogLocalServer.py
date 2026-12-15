@@ -79,7 +79,7 @@ class LogServer(ThreadingHTTPServer):
         self.lock = threading.Lock()  # one batch at a time: keeps files and console lines in order
         os.makedirs(log_dir, exist_ok=True)
 
-    def open_session(self, session):
+    def open_session(self, session, client):
         sid = session["id"]
         if sid in self.sessions:
             return self.sessions[sid]
@@ -88,16 +88,20 @@ class LogServer(ThreadingHTTPServer):
         app = session.get("app") if isinstance(session.get("app"), dict) else {}
         name = "%s_%s_%s.jsonl" % (start.strftime("%Y%m%d-%H%M%S"), safe_name(device.get("model")), safe_name(sid))
         state = Session(os.path.join(self.log_dir, name))
+        # The first line of every file says which channel and device it came from.
+        received = datetime.now().isoformat(timespec="milliseconds")
+        with open(state.path, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"session": session, "client": client, "received": received}, ensure_ascii=False) + "\n")
         self.sessions[sid] = state
-        print("== session %s | app %s %s (%s) | device %s OS %s | tags %s" % (
-            sid, app.get("id"), app.get("version"), app.get("build"),
-            device.get("model"), device.get("os"), json.dumps(session.get("tags") or {})))
+        print("== session %s | app %s %s %s (%s) | device %s OS %s at %s | tags %s" % (
+            sid, app.get("id"), json.dumps(app.get("title")), app.get("version"), app.get("build"),
+            device.get("model"), device.get("os"), client, json.dumps(session.get("tags") or {})))
         print("== writing %s" % state.path)
         return state
 
-    def accept(self, batch):
+    def accept(self, batch, client=None):
         """Write the new entries of a batch to its session file and the console. Raises OSError on write failure."""
-        state = self.open_session(batch["session"])
+        state = self.open_session(batch["session"], client)
         sid = batch["session"]["id"]
         now = time.time()
         received = datetime.fromtimestamp(now).isoformat(timespec="milliseconds")
@@ -172,7 +176,7 @@ class LogHandler(BaseHTTPRequestHandler):
             return self.reply(400, error)
         try:
             with self.server.lock:
-                self.server.accept(batch)
+                self.server.accept(batch, self.client_address[0])
         except OSError as e:
             print("!! could not write batch: %s" % e)
             return self.reply(500, "could not write log file")

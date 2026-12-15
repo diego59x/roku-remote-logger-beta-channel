@@ -21,7 +21,7 @@ def batch(sid, seqs, dropped=0, model="4802X"):
         "session": {
             "id": sid,
             "startedAt": 1794480000000,
-            "app": {"id": "dev", "version": "4.12.0", "build": "381"},
+            "app": {"id": "dev", "title": "Beta A", "version": "4.12.0", "build": "381"},
             "device": {"model": model, "os": "15.0.4", "locale": "en_US"},
             "tags": {"tester": "qa-01"},
         },
@@ -65,7 +65,20 @@ class LogServerTest(unittest.TestCase):
         files = glob.glob(os.path.join(self.log_dir, "*_%s.jsonl" % sid))
         self.assertEqual(len(files), 1, files)
         with open(files[0], encoding="utf-8") as f:
-            return [json.loads(line) for line in f]
+            return [r for r in map(json.loads, f) if "session" not in r]
+
+    def test_session_record_first(self):
+        self.request("POST", "/v1/logs", batch("ident1", [1]))
+        self.request("POST", "/v1/logs", batch("ident1", [2]))
+        path = glob.glob(os.path.join(self.log_dir, "*_ident1.jsonl"))[0]
+        with open(path, encoding="utf-8") as f:
+            records = [json.loads(line) for line in f]
+        self.assertEqual(len([r for r in records if "session" in r]), 1)
+        first = records[0]
+        self.assertEqual(first["session"]["app"]["id"], "dev")
+        self.assertEqual(first["session"]["tags"], {"tester": "qa-01"})
+        self.assertEqual(first["client"], "127.0.0.1")
+        self.assertIn("received", first)
 
     def test_health_check(self):
         status, text, _ = self.request("GET", "/")
@@ -80,7 +93,7 @@ class LogServerTest(unittest.TestCase):
         self.assertEqual(lines[0]["session_id"], "valid1")
         self.assertIn("received", lines[0])
         self.assertEqual(lines[0]["data"], {"state": "playing"})
-        self.assertIn("== session valid1 | app dev 4.12.0 (381) | device 4802X OS 15.0.4", console)
+        self.assertIn('== session valid1 | app dev "Beta A" 4.12.0 (381) | device 4802X OS 15.0.4 at 127.0.0.1', console)
         self.assertRegex(console, r'\d\d:\d\d:\d\d\.\d{3} INFO  PlayerScreen: entry 1 \{"state": "playing"\}')
         self.assertTrue(os.path.basename(glob.glob(os.path.join(self.log_dir, "*_valid1.jsonl"))[0])
                         .endswith("_4802X_valid1.jsonl"))

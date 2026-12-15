@@ -102,6 +102,24 @@ A facade looks for the Task once, when it is built. A facade built before this c
 
 All options are listed in [Architecture: configuration](ARCHITECTURE.md#configuration).
 
+### Several channels and devices at once
+
+One server can take logs from many channels and devices at the same time. Each launch is a session with its own random id, and the server writes each session to its own file. The first line of the file holds the session: the channel's id, title, version and build from the manifest, the device model and OS, the tags, and the address the logs came from.
+
+Every sideloaded channel has the id `dev`, and two devices of the same model look alike, so give each build a title of its own in the manifest. To label the device or the tester as well, pass `sessionTags`:
+
+```brightscript
+RemoteLogger_init({
+    enabled: settings.endpoint <> invalid
+    endpoint: settings.endpoint
+    sessionTags: { device: CreateObject("roDeviceInfo").GetFriendlyName(), tester: settings.tester }
+})
+```
+
+The device's friendly name is the one its owner gave it and can include a person's name; it goes only to the server in `endpoint`.
+
+To find a channel's sessions, search the first lines, for example `jq -r 'select(.session.app.title == "My Channel Beta") | input_filename' server/logs/*.jsonl`.
+
 ### Suspend and exit
 
 The library sends entries every `flushIntervalMs`, and `error` entries at once. When the app is suspended or exits, entries that are still queued go nowhere unless the app asks for them. `RemoteLogger_flush()` sends everything queued now, and logging carries on afterwards.
