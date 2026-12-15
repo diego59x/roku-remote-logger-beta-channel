@@ -171,6 +171,9 @@ end sub
 sub onExitTimer()
     m.top.exitApp = true ' an interface field main() observes; main() returns when it changes
 end sub
+
+' main(), before the event loop: scene.observeField("exitApp", port)
+' in the loop: if type(msg) = "roSGNodeEvent" and msg.getField() = "exitApp" then return
 ```
 
 If `main()` itself ends the app, call `RemoteLogger_flush()` and `sleep(1500)` before it returns, after `m.global = screen.getGlobalNode()` (see [section 2](#2-initialise)).

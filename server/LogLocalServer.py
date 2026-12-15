@@ -12,6 +12,7 @@ Uses only the Python standard library (3.9+).
 import argparse
 import collections
 import json
+import math
 import os
 import re
 import socket
@@ -48,6 +49,14 @@ def from_ms(ms):
 def reject_constant(name):
     """NaN and Infinity are not JSON; writing them back would make the session file unreadable to strict readers."""
     raise ValueError("%s is not valid JSON" % name)
+
+
+def finite_float(text):
+    """1e999 parses to inf without passing through parse_constant; refuse it the same way."""
+    value = float(text)
+    if math.isinf(value) or math.isnan(value):
+        raise ValueError("%s is not a finite number" % text)
+    return value
 
 
 def validate(batch):
@@ -187,7 +196,8 @@ class LogHandler(BaseHTTPRequestHandler):
             self.close_connection = True  # the unread body stays on the socket
             return self.reply(413, "body larger than %d bytes" % MAX_BODY)
         try:
-            batch = json.loads(self.rfile.read(length).decode("utf-8"), parse_constant=reject_constant)
+            batch = json.loads(self.rfile.read(length).decode("utf-8"), parse_constant=reject_constant,
+                               parse_float=finite_float)
         except (ValueError, RecursionError):  # RecursionError: deeply nested input on older Pythons
             return self.reply(400, "body is not valid JSON")
         error = validate(batch)
@@ -199,6 +209,8 @@ class LogHandler(BaseHTTPRequestHandler):
         except OSError as e:
             print("!! could not write batch: %s" % e)
             return self.reply(500, "could not write log file")
+        except (ValueError, RecursionError):  # nested too deep to write back, from a hostile client
+            return self.reply(400, "batch nested too deeply")
         self.reply(204)
 
     def __getattr__(self, name):

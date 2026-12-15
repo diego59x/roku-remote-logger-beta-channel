@@ -202,9 +202,16 @@ class LogServerTest(unittest.TestCase):
         status, _, _ = self.request("POST", "/v1/logs", body)
         self.assertEqual(status, 400)
 
-    def test_deep_nesting_refused(self):
-        status, _, _ = self.request("POST", "/v1/logs", "[" * 100000 + "]" * 100000)
+    def test_overflowing_number_refused(self):
+        body = json.dumps(batch("inf1", [1])).replace('"playing"', "1e999")
+        status, _, _ = self.request("POST", "/v1/logs", body)
         self.assertEqual(status, 400)
+
+    def test_deep_nesting_answered(self):
+        # Deep data inside an entry passes validate, so this reaches the parser and the writer.
+        body = json.dumps(batch("deep1", [1])).replace('"playing"', "[" * 100000 + "]" * 100000)
+        status, _, _ = self.request("POST", "/v1/logs", body)
+        self.assertIn(status, (204, 400))  # parsed and written, or refused; never left without a reply
 
     def test_filename_sanitised(self):
         status, _, _ = self.request("POST", "/v1/logs", batch("../../evil", [1], model="../../x"))

@@ -22,7 +22,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
 
     if m.rightPressCount = 5 then openConfigDialog()
-    return true
+    return key <> "back" ' Back closes the screen, so main() returns
 end function
 
 sub openConfigDialog()
