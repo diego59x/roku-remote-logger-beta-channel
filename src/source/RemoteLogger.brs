@@ -80,6 +80,9 @@ function RemoteLogger_normalizeConfig(config as dynamic) as object
     end if
     ' Larger values overflow the Task's integer clock arithmetic.
     if normalized.flushIntervalMs > 3600000 then normalized.flushIntervalMs = 3600000
+    ' The queue reserves maxQueue slots when the Task starts.
+    if normalized.maxQueue > 10000 then normalized.maxQueue = 10000
+    if normalized.batchSize > 1000 then normalized.batchSize = 1000
     if RemoteLogger_isAssocArray(config.headers) then normalized.headers = config.headers
     if RemoteLogger_isAssocArray(config.sessionTags) then normalized.sessionTags = config.sessionTags
     return normalized

@@ -130,6 +130,19 @@ namespace tests
             m.assertTrue(Instr(1, bodyJson, """startedAt"":") > 0)
         end sub
 
+        @it("keeps an entry whose message is not valid UTF-8")
+        sub keepsUnencodableEntry()
+            bytes = CreateObject("roByteArray")
+            bytes.FromHexString("c328ffa0")
+            json = RemoteLogger_entryJson(m.entry(7, bytes.ToAsciiString()))
+            m.assertNotEqual(json, "")
+            parsed = ParseJson(json)
+            m.assertEqual(parsed.seq, 7)
+            ' Either FormatJson encodes the text, or the entry falls back to placeholders and says so.
+            if parsed.msg = "<unencodable>" then m.assertTrue(parsed.truncated)
+            print "unencodable test took the "; parsed.msg = "<unencodable>"; " branch"
+        end sub
+
         @it("respects the configured entry limit")
         sub respectsEntryLimit()
             chunks = RemoteLogger_splitEntries(m.session(), [m.entry(1, "one"), m.entry(2, "two"), m.entry(3, "three")], 0, 2)

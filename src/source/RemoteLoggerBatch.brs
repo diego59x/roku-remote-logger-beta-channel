@@ -112,7 +112,7 @@ end function
 
 ' A long message is cut; values FormatJson cannot serialise (for example a node) are
 ' replaced first, because FormatJson prints a console error on them. If it still fails,
-' the data is removed. Each sets truncated: true.
+' the data is removed, and if the tag or message cannot be encoded they are replaced. Each sets truncated: true.
 function RemoteLogger_entryJson(entry as object) as string
     out = { seq: entry.seq, t: entry.t, lvl: entry.lvl, tag: entry.tag, msg: entry.msg }
     if entry.truncated = true then out.truncated = true ' set by RemoteLogger_entryWithoutData
@@ -129,7 +129,10 @@ function RemoteLogger_entryJson(entry as object) as string
         out.delete("data")
         out.truncated = true
     end if
-    return FormatJson(out)
+    json = FormatJson(out)
+    if json <> "" then return json
+    ' The tag or message itself cannot be encoded (for example invalid UTF-8): keep the entry, not the text.
+    return FormatJson({ seq: out.seq, t: out.t, lvl: out.lvl, tag: "<unencodable>", msg: "<unencodable>", truncated: true })
 end function
 
 ' A copy of value that FormatJson accepts; value itself is not changed. An unsupported

@@ -13,17 +13,8 @@ sub Main(args as dynamic)
     m.scene.launchArgs = { remoteLog: args.remoteLog, remoteLogLevel: args.remoteLogLevel }
 
     m.scene.signalBeacon("AppLaunchComplete")
-    m.scene.observeField("exitApp", m.port)
-
-
     while true
         msg = wait(0, m.port)
-        msgType = type(msg)
-        if msgType = "roSGScreenEvent"
-            field = msg.getField()
-            if field = "exitApp"
-                return
-            end if
-        end if
+        if type(msg) = "roSGScreenEvent" and msg.isScreenClosed() then return
     end while
 end sub

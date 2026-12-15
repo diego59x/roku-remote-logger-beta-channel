@@ -66,6 +66,13 @@ namespace tests
             m.assertEqual(RemoteLogger_normalizeConfig({ flushIntervalMs: 2000 * 1000000 }).flushIntervalMs, 3600000)
         end sub
 
+        @it("caps the queue and the batch size")
+        sub capsQueueAndBatch()
+            config = RemoteLogger_normalizeConfig({ maxQueue: 50000000, batchSize: 5000 })
+            m.assertEqual(config.maxQueue, 10000)
+            m.assertEqual(config.batchSize, 1000)
+        end sub
+
         @it("canonicalises the level")
         sub canonicalLevel()
             m.assertEqual(RemoteLogger_normalizeConfig({ level: "WARN" }).level, "warn")
