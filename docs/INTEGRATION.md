@@ -113,7 +113,7 @@ To find a channel's sessions, search the first lines, for example `jq -r 'select
 
 The library sends entries every `flushIntervalMs`, and `error` entries at once. When the app is suspended or ends itself, entries that are still queued go nowhere unless the app asks for them. `RemoteLogger_flush()` sends everything queued now, and logging carries on afterwards.
 
-With Instant Resume, Roku calls the scene's `customSuspend` on Home, on Back (Roku OS 12 and later) and when the screensaver starts. Tasks stop with the app unless the scene allows background tasks; with them allowed, the requests have 5 seconds to finish. The screensaver gives no such time.
+With Instant Resume (`sdk_instant_resume=1` and `run_as_process=1` in the manifest), Roku calls the scene's suspend handler on Home, on Back (Roku OS 12 and later) and when the screensaver starts. The scene names its handlers in its XML, `<customization suspendhandler="customSuspend" resumehandler="customResume"/>`; a sub with that name alone is never called. Tasks stop with the app unless the scene allows background tasks; with them allowed, the requests have 5 seconds to finish. The screensaver gives no such time.
 
 ```brightscript
 ' main(), after CreateScene
@@ -144,6 +144,8 @@ sub customResume(arg as dynamic)
     m.top.allowBackgroundTask = true
 end sub
 ```
+
+Like the launch parameters in `main()`, these come from anyone on the device's network, so only a beta or QA build may read them (see [section 4](#4-decide-who-gets-it)).
 
 A logger built before `RemoteLogger_init` stays silent (see [section 2](#2-initialise)), so build the scene's loggers again after the call. Loggers in other components and Tasks keep the one they built, and stay silent until the app starts cold. The settings of a running logger do not change on resume. The sample channel does all of this; see `sample/components/MainScene.brs`.
 

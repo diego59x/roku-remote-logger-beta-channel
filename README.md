@@ -12,7 +12,7 @@ It exists for the builds where the debug console is out of reach: beta channels,
 - Hands every entry to one background Task, which batches entries and POSTs them over HTTP.
 - Costs nothing when disabled: no Task, no network, no allocation per call.
 - Plugs into a logger the host app already has, through a thin adapter, so call sites do not change.
-- Ships with a receiver that needs only the Python standard library.
+- Comes with a receiver that needs only the Python standard library. It lives in this repository, not in the npm package: take `server/LogLocalServer.py` from the release tag.
 
 ## What it is not
 
@@ -152,7 +152,7 @@ The tag starts the [release workflow](.github/workflows/release.yml). It checks 
 The workflow publishes through npm trusted publishing, with no token stored in the repository. npm requires the package to exist before the workflow can be connected, so the first version goes in this order:
 
 1. Merge the release pull request.
-2. From `main`: `npm login`, then `npm publish --access public`. The package holds `src/` and these documents only; check with `npm pack --dry-run`.
+2. From a clean checkout of the merged commit on `main` (no stray files under `src/`, which would ship for good): `npm login`, then `npm publish --access public`. The package holds `src/` and these documents only; check with `npm pack --dry-run`.
 3. On npmjs.com, in the package's settings, add a trusted publisher: GitHub Actions, repository `diego59x/roku-remote-logger-beta-channel`, workflow `release.yml`.
 4. Push the tag. The workflow finds the version on npm, skips publishing, and creates the GitHub release.
 
@@ -160,6 +160,7 @@ The workflow publishes through npm trusted publishing, with no token stored in t
 
 - **Do not log personal data.** No emails, user tokens, account identifiers or full request URLs that carry credentials.
 - **Leave it off by default.** The host app turns it on for a beta or QA audience; a public build should ship with `enabled: false`.
+- **Launch parameters are open to the network.** Anyone on the device's network can send a deep link through ECP, in `main()` or in `customResume`. Read the logger settings from them only in a beta or QA build, and never put a secret in `headers` when the endpoint comes from them.
 - **The bundled server is for a trusted network.** It has no authentication and no TLS. See [Architecture: security](docs/ARCHITECTURE.md#security) before pointing a device at anything else.
 
 ## Contributing
