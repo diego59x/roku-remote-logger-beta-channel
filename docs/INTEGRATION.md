@@ -127,6 +127,12 @@ Nothing is needed on resume for the logger: the Task carries on, and a request c
 
 Without Instant Resume, the app ends when `main()` returns, so call `RemoteLogger_flush()` before that. Requests that have not finished when the app ends are lost.
 
+After a crash nothing is kept: entries still queued are gone. Roku passes the reason the app last ended to the next launch, in `lastExitOrTerminationReason`: in `main()`'s arguments, or in `arg.launchParams` on resume. Log it once the logger has started:
+
+```brightscript
+log.info("launched", { "lastExit": args.lastExitOrTerminationReason })
+```
+
 ## 3. Connect
 
 Choose one flow. The right one depends on what the app has today.
