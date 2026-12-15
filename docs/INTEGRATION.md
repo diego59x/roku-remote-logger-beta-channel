@@ -150,12 +150,15 @@ A logger built before `RemoteLogger_init` stays silent (see [section 2](#2-initi
 Without Instant Resume, the app ends when `main()` returns, and so do the requests. Flush, then give them a moment before returning:
 
 ```brightscript
-' main(), after the event loop ends; m.global set as in section 2
+' main(), after the event loop ends
+m.global = screen.getGlobalNode() ' main() has no m.global of its own
 if m.global.remoteLogger <> invalid
     RemoteLogger_flush()
     sleep(1500) ' measured on a low-end device: enough for the last batch on a local network
 end if
 ```
+
+The wait belongs in `main()` even when the scene starts the logger or calls the flush itself: the requests run until `main()` returns.
 
 Without the wait the flushed entries are lost: on a Roku Premiere, 10 entries flushed just before `main()` returned all arrived with the wait and none arrived without it.
 
@@ -405,7 +408,7 @@ sequenceDiagram
         Host->>Lib: log calls, direct or through an adapter
         Lib->>Srv: POST /v1/logs (batch)
     end
-    Host->>Lib: RemoteLogger_flush() on suspend or exit
+    Host->>Lib: RemoteLogger_flush() on suspend, or on exit followed by a short wait
     Lib->>Srv: final batch, best effort
 ```
 
@@ -420,7 +423,7 @@ The library and a monitoring agent can run together. They share nothing but the 
 
 - [ ] Library files are in the build, and the facade script is included in every component that logs.
 - [ ] `RemoteLogger_init` runs once, before the first log that matters.
-- [ ] `RemoteLogger_flush()` runs on suspend and before exit.
+- [ ] `RemoteLogger_flush()` runs on suspend, and before exit followed by a short wait in `main()` (see [Suspend and exit](#suspend-and-exit)).
 - [ ] The switch is off in public builds.
 - [ ] No developer-build gate sits in front of the remote call.
 - [ ] The host logger's own level is raised when remote logging is on.
