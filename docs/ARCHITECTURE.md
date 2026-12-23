@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the design. Milestones M1 to M3 are done, and the M4 server features are built but not yet checked with two devices. The parts the [roadmap](ROADMAP.md) assigns to M5 are not built yet.
+This document describes the design. Milestones M1 to M3 are done, and the M4 server features are built but not yet checked with two devices. Of the parts the [roadmap](ROADMAP.md) assigns to M5, only redaction is built.
 
 ## Goals
 
@@ -57,6 +57,7 @@ Optional glue owned by the host app or supplied as a recipe. It turns the host l
 One Task node, created by `RemoteLogger_init` and stored on `m.global`. It owns everything slow or stateful:
 
 - **Bounded queue.** A ring buffer with a fixed capacity. When it is full the oldest entries are dropped and a counter goes up. The next batch reports that counter.
+- **Redaction.** Masks the secrets named in `redactKeys` and `redactPatterns` as entries leave the queue, before they are cut or serialised. It lives here and not in the facade for two reasons: the caller's thread does not pay for it, and a `roRegex` stops working on any thread but the one that made it.
 - **Batcher.** Sends when the batch reaches its size limit, when the flush interval expires, or at once for an entry at `error` level.
 - **Transport.** One `roUrlTransfer` per request, asynchronous with a timeout. On a timeout or a 5xx reply it backs off and retries; on a 4xx reply it drops the batch.
 - **Session envelope.** Device model, OS version, channel version and a session id, collected once at start.
@@ -120,6 +121,7 @@ The loop itself costs 1.4–2.2 µs per call on the Premiere and 1.0–1.4 µs o
 - **Disabled and filtered calls are cheap on both devices.** A public build with the logger off pays 2–3 µs per call; an enabled logger pays 7–12 µs for a call below its level.
 - **An enabled call from a Task is the expensive case,** because the field write crosses to the render thread. On the Premiere it costs about 420 µs, almost six times a render-thread call; on the Stick 4K about 200 µs, three times. On the Premiere, 10 calls from a Task cost 4 ms of that Task's time: it matters in a loop, not for a few calls a second.
 - **Data size adds to the copy.** Twenty string values add 25–30 µs on the render thread and 30–60 µs from a Task.
+- **Masking costs the caller nothing.** It runs on the logger's Task. Measured on a Streaming Stick 4K (3820MX2, Roku OS 16.0.4) with four `redactKeys` and two `redactPatterns`: 0.1 ms per entry without data, 0.15 ms with two keys, 1 ms with twenty string values.
 - These numbers include the logger Task working at the same time: each launch logs 30,000 entries, far more than the queue holds, so the Task is busy throughout. They are an upper bound for steady logging.
 
 To repeat: `npm run build:bench`, sideload `out/sample-bench.zip`, and read the `BENCH` lines on the debug console. Launch it with `remoteLog=<endpoint>` for the enabled rows and without for the disabled ones.
@@ -166,6 +168,8 @@ The host app passes one object to `RemoteLogger_init`. Where the values come fro
 | `maxQueue` | Ring buffer capacity, at most 10,000 | 500 |
 | `headers` | Extra HTTP headers, for example an auth token | none |
 | `sessionTags` | Free-form labels added to the envelope, for example tester name or build flavour. Up to 8 KiB as JSON; larger tags are left out | none |
+| `redactKeys` | Array of key names whose values are sent as `***`, in data and inside text. See [Integration: mask secrets](INTEGRATION.md#mask-secrets) | none |
+| `redactPatterns` | Array of regular expressions; every match in a message, tag or data string is sent as `***` | none |
 
 The level is chosen at launch, not at build time. It reaches the app the same way the endpoint does (a deep link parameter, a registry value, a remote flag), so a tester picks the level for a session without a new build. See [Integration: decide who gets it](INTEGRATION.md#4-decide-who-gets-it).
 
@@ -188,13 +192,14 @@ All values are fixed once `RemoteLogger_init` has run. To log at another level, 
 | More than 50 entries in one facade before the Task is ready | The facade keeps the last 50 and counts the rest |
 | Entry too large | Truncate the message; if the full request still exceeds 256 KiB, split at entry boundaries. Omit `data`, shorten an oversized tag, and mark `truncated` if one entry alone cannot fit |
 | Data object cannot be serialised | Replace the values it cannot hold with their type name (or, if it still fails, send the entry without the data) and mark it |
+| Invalid regular expression in `redactPatterns` | All text is masked, and the console says which pattern is wrong |
 | Library not initialised | Facade calls do nothing |
 
 Dropped counts travel in the next successful batch, so the reader knows the log has gaps.
 
 ## Security
 
-- **Personal data.** The library cannot tell what is sensitive. The host app is responsible for what it logs. A redaction hook is planned in M5.
+- **Personal data.** The library cannot tell what is sensitive. The host app is responsible for what it logs, and names what to mask in `redactKeys` and `redactPatterns`. Masking covers each entry's message, tag and data, not `sessionTags`. It happens in the Task, just before sending: inside the app, the last entry written is readable unmasked on the Task node.
 - **Transport.** The bundled server speaks plain HTTP and is for a trusted local network. For HTTPS endpoints the library calls `SetCertificatesFile` alone, not `InitClientCertificates`, which Roku has deprecated; HTTPS is not yet tested end to end (M5).
 - **Access.** The `headers` option lets a deployment require a token. The bundled server does not check one until M5. A token goes to whatever endpoint the logger is given, so it must not travel with an endpoint taken from launch parameters. Any code in the app can read the configuration, `headers` included, from the Task on `m.global`, and that includes component libraries loaded at run time.
 - **Exposure.** The master switch defaults to off. A public build should not be able to turn the logger on without a deliberate act by the host app.

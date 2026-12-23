@@ -161,7 +161,7 @@ The workflow publishes through npm trusted publishing, with no token stored in t
 
 ## Safety
 
-- **Do not log personal data.** No emails, user tokens, account identifiers or full request URLs that carry credentials.
+- **Do not log personal data.** No emails, user tokens, account identifiers or full request URLs that carry credentials. For what an app already logs, `redactKeys` and `redactPatterns` mask it before it is sent: see [Integration: mask secrets](docs/INTEGRATION.md#mask-secrets).
 - **Leave it off by default.** The host app turns it on for a beta or QA audience; a public build should ship with `enabled: false`.
 - **Launch parameters are open to the network.** Anyone on the device's network can send a deep link through ECP, in `main()` or in `customResume`. Read the logger settings from them only in a beta or QA build, and never put a secret in `headers` when the endpoint comes from them.
 - **The bundled server is for a trusted network.** It has no authentication and no TLS. See [Architecture: security](docs/ARCHITECTURE.md#security) before pointing a device at anything else.

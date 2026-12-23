@@ -14,6 +14,7 @@ sub RemoteLogger_taskRun()
     ' Until now an entry write produced no event; facades buffer until they see this.
     m.top.ready = true
     session = RemoteLogger_sessionEnvelope(config)
+    redactor = RemoteLogger_redactorNew(config)
     clock = CreateObject("roTimespan")
 
     nextSeq = 1
@@ -96,7 +97,7 @@ sub RemoteLogger_taskRun()
                 selected = pending.shift()
                 selected.dropped = lost - reported
             else if queueCount > 0
-                entries = RemoteLogger_queueTake(queue, config.batchSize)
+                entries = RemoteLogger_takeEntries(queue, config.batchSize, redactor)
                 chunks = RemoteLogger_splitEntries(session, entries, lost - reported, config.batchSize)
                 selected = chunks.shift()
                 pending = chunks
@@ -135,7 +136,7 @@ sub RemoteLogger_taskRun()
     for each chunk in pending
         entries.append(chunk.entries)
     end for
-    entries.append(RemoteLogger_queueTake(queue, RemoteLogger_queueCount(queue)))
+    entries.append(RemoteLogger_takeEntries(queue, RemoteLogger_queueCount(queue), redactor))
     sent = sent + RemoteLogger_finalFlush(config, port, session, entries, queue.dropped + batchLost + facadeLost - reported)
     m.top.sent = sent
 end sub

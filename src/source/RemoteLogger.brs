@@ -72,7 +72,9 @@ function RemoteLogger_normalizeConfig(config as dynamic) as object
         flushIntervalMs: RemoteLogger_positiveInt(config.flushIntervalMs, 2000),
         maxQueue: RemoteLogger_positiveInt(config.maxQueue, 500),
         headers: {},
-        sessionTags: {}
+        sessionTags: {},
+        redactKeys: RemoteLogger_stringList(config.redactKeys, "redactKeys"),
+        redactPatterns: RemoteLogger_stringList(config.redactPatterns, "redactPatterns")
     }
     if RemoteLogger_isStringNotEmpty(config.endpoint)
         normalized.endpoint = config.endpoint
@@ -92,6 +94,22 @@ end function
 function RemoteLogger_positiveInt(value as dynamic, fallback as integer) as integer
     if GetInterface(value, "ifInt") <> invalid and value > 0 then return value
     return fallback
+end function
+
+' A single string counts as a list of one. Anything else wrong is reported, because a
+' masking rule that is silently ignored leaks what it was meant to hide.
+function RemoteLogger_stringList(value as dynamic, name as string) as object
+    list = []
+    if value = invalid then return list
+    if type(value) <> "roArray" then value = [value]
+    for each item in value
+        if RemoteLogger_isStringNotEmpty(item)
+            list.push(item)
+        else
+            print "RemoteLogger: "; name; " takes non-empty strings; ignored a value of type "; type(item)
+        end if
+    end for
+    return list
 end function
 
 ' AA keys ignore case, so a lookup needs no LCase.

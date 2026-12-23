@@ -9,7 +9,7 @@ Milestones are in order, and each one leaves something usable. They carry exit c
 | [M2 Integration](#m2-integration) | An existing app adopts the library without touching call sites | Done |
 | [M3 Resilience and performance](#m3-resilience-and-performance) | Safe to leave on for a whole beta session | Done |
 | [M4 Server tools](#m4-server-tools) | Logs from several devices are easy to follow and search with standard tools | In progress |
-| [M5 Hardening](#m5-hardening) | Usable outside a trusted local network | Not started |
+| [M5 Hardening](#m5-hardening) | Usable outside a trusted local network | In progress |
 
 A milestone's status changes to Done only when its "Done when" holds on a device.
 
@@ -88,7 +88,7 @@ Take it beyond the developer's desk.
 
 - HTTPS endpoints tested end to end.
 - Token check on the server, sent through the `headers` option.
-- Redaction hook: the host app supplies a function that cleans an entry before it leaves the device.
+- Redaction: the host app names the keys and patterns to mask before an entry leaves the device. Built ahead of the rest of M5, as `redactKeys` and `redactPatterns`. Lists of strings replace the function first planned, because a function cannot cross to the Task's thread.
 - Change the level or switch the logger off from the server during a session.
 - Guidance for hosting the server where remote testers can reach it.
 

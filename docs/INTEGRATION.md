@@ -109,6 +109,34 @@ The device's friendly name is the one its owner gave it and can include a person
 
 To find a channel's sessions, search the first lines, for example `jq -r 'select(.session.app.title == "My Channel Beta") | input_filename' server/logs/*.jsonl`.
 
+### Mask secrets
+
+Name what must not leave the device, and the library masks it before sending:
+
+```brightscript
+RemoteLogger_init({
+    enabled: settings.endpoint <> invalid
+    endpoint: settings.endpoint
+    redactKeys: ["email", "password", "refreshToken", "x-api-key"]
+    redactPatterns: [
+        "eyJ[\w-]+\.[\w-]+\.[\w-]*"                 ' JSON Web Tokens
+        "(?i)(?<=bearer )[^\s'"",}\\]+"             ' the token after "Bearer "
+    ]
+})
+```
+
+**`redactKeys`** takes key names, in any letter case.
+
+- In data, the value of a field with exactly that name becomes `***`, whatever its type and however deep it is.
+- In text (the message, the tag, and strings in the data), the value after the name becomes `***` in these forms: `"key":"value"` and `"key":123` in JSON, also when the JSON is nested in a JSON string; `key=value`; `key: value`. In the last two the value runs up to a `|`, a quote, a backslash, a line end or the next query parameter, so in `email: a@b.com sent` the word `sent` is masked too.
+- In text a name also matches at the end of a longer one: `token` masks `accessToken=abc`. Avoid very short names such as `id`.
+
+**`redactPatterns`** takes regular expressions (PCRE), and each match becomes `***`. The whole match is replaced; to keep a prefix, use a lookbehind as in the second pattern above. Start a pattern with `(?i)` to ignore letter case. An invalid pattern masks all text, so a mistake shows at once and leaks nothing.
+
+Not masked: a secret on its own, with no listed name next to it and no pattern that matches it (`log.info("password", value)` with a plain string as the data); an object or array under a listed name inside JSON *text*; the names of data fields; and `sessionTags`. Check the server's output for the app's own secrets before giving a build to testers.
+
+Mask here and not in an adapter. A `roRegex` works only on the thread that made it: an adapter that keeps one in `m` crashes with `Interface not a member of BrightScript Component` when a node built in a Task is later called from the render thread, or when a Task runs a second time. The library builds and uses its own on one thread.
+
 ### Suspend and exit
 
 The library sends entries every `flushIntervalMs`, and `error` entries at once. When the app is suspended or ends itself, entries that are still queued go nowhere unless the app asks for them. `RemoteLogger_flush()` sends everything queued now, and logging carries on afterwards.
@@ -446,5 +474,5 @@ The library and a monitoring agent can run together. They share nothing but the 
 - [ ] No developer-build gate sits in front of the remote call.
 - [ ] The host logger's own level is raised when remote logging is on.
 - [ ] Public builds ignore the launch parameters that enable it.
-- [ ] Nothing personal is logged at the enabled level.
+- [ ] Nothing personal is logged at the enabled level, and `redactKeys` and `redactPatterns` cover the app's secrets.
 - [ ] Entries reach the server from the render thread and from at least one Task.
