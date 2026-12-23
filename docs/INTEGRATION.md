@@ -389,7 +389,7 @@ The sample channel loads a library built from [`sample-complib/`](../sample-comp
 
 ### Logging from Task threads
 
-It works the same way, with one cost to know about: a log call from a Task thread crosses to the render thread. Measured, an enabled call costs about 420 µs from a Task on a low-end device (about 200 µs on a mid-range one) and 60–75 µs on the render thread; with the logger off, about 4 µs. Keep logging out of tight loops in Tasks, or raise the level for them. See [Architecture: measured cost](ARCHITECTURE.md#measured-cost).
+It works the same way, with one cost to know about: a log call from a Task thread crosses to the render thread. Measured, an enabled call costs about 420 µs from a Task on a low-end device (about 200 µs on a mid-range one) and 60–75 µs on the render thread; with the logger off, about 4 µs. Creating the facade in a Task costs more, even with the logger off: see [Builds that never log](#builds-that-never-log). Keep logging out of tight loops in Tasks, or raise the level for them. See [Architecture: measured cost](ARCHITECTURE.md#measured-cost).
 
 ## 4. Decide who gets it
 
@@ -429,6 +429,23 @@ The parameter names are the host app's choice. To log at another level, relaunch
 **A public build must ignore these parameters.** Anyone on the device's network can send a deep link through ECP, and so could point the channel's logs at a server of their own. Read the parameters only in a beta or QA build, or behind a flag that the public audience never gets.
 
 The same applies to `headers`: they go to whatever endpoint the logger is given. When the endpoint comes from launch parameters, do not put a secret such as an auth token in `headers`, or a deep link can send it to someone else's server.
+
+### Builds that never log
+
+With the logger off, a log call costs 2–3 µs, but creating a facade reads `m.global`. From a Task that read waits for the render thread: about 0.1 ms when the render thread is idle, longer when it is busy (see [Architecture: measured cost](ARCHITECTURE.md#measured-cost)). It happens once per facade, in every component and Task that logs.
+
+A public build that can never turn the logger on should skip the call. Decide it from something local to the thread, such as the channel id, and not from a field on `m.global`, which has the same cost:
+
+```brightscript
+sub App_log(message as string, data = invalid as dynamic)
+    if m.remoteLogOff = invalid then m.remoteLogOff = CreateObject("roAppInfo").getID() = "<public channel id>"
+    if m.remoteLogOff then return
+    if m.remoteLog = invalid then m.remoteLog = RemoteLogger("app")
+    m.remoteLog.info(message, data)
+end sub
+```
+
+An app that calls the facade directly can put the same check in one function that creates its loggers, and return an object whose methods do nothing.
 
 ## 5. Verify
 
@@ -470,7 +487,7 @@ The library and a monitoring agent can run together. They share nothing but the 
 - [ ] Library files are in the build, and the facade script is included in every component that logs.
 - [ ] `RemoteLogger_init` runs once, before the first log that matters.
 - [ ] `RemoteLogger_flush()` runs on suspend, and before an exit the app makes itself, which then waits about 1.5 s (see [Suspend and exit](#suspend-and-exit)).
-- [ ] The switch is off in public builds.
+- [ ] The switch is off in public builds, and a build that can never turn it on does not call `RemoteLogger(tag)`.
 - [ ] No developer-build gate sits in front of the remote call.
 - [ ] The host logger's own level is raised when remote logging is on.
 - [ ] Public builds ignore the launch parameters that enable it.

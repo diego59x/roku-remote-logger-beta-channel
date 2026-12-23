@@ -10,7 +10,7 @@ It exists for the builds where the debug console is out of reach: beta channels,
 
 - Gives each component a small logger object (`info`, `warn`, `error`, ...).
 - Hands every entry to one background Task, which batches entries and POSTs them over HTTP.
-- Costs nothing when disabled: no Task, no network, no allocation per call.
+- Costs almost nothing when disabled: no Task, no network, no allocation per call. A build that never logs can skip even [the setup cost](docs/INTEGRATION.md#builds-that-never-log).
 - Plugs into a logger the host app already has, through a thin adapter, so call sites do not change.
 - Comes with a receiver that needs only the Python standard library. It lives in this repository, not in the npm package: take `server/LogLocalServer.py` from the release tag.
 
