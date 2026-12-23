@@ -90,6 +90,7 @@ sequenceDiagram
 - The render thread owns the Task node, so a write from the render thread is cheap.
 - A write from another Task thread to a render-owned node is a rendezvous. This is the main cost risk in the design, and it is why the write strategy is an [open question](#open-questions).
 - All network work happens on the logger's own thread.
+- A facade can change threads: a node built in a Task keeps its `m`, and with it the facade, when the render thread uses it later, and so does a Task that runs again. The facade holds an `roDateTime`, which keeps working after such a move, with correct times (Streaming Stick 4K, Roku OS 16.0.4). A `roRegex` in the same `m` does not, so the facade must never hold one.
 
 ## Performance rules
 
@@ -99,7 +100,7 @@ A log call on a hot path must stay cheap. These rules are requirements, and M3 c
 2. Cache the level and the node reference when the facade is created. Do not read configuration per call.
 3. One field write per entry at most. No `callFunc`, no field reads once the Task is ready (until then the facade reads `ready` and buffers), no `observeField` round trip.
 4. Do not format on the caller's thread. The facade passes the message and the data object as given (a non-string message is converted to a string); the Task serialises them.
-5. Disabled means absent. No Task node is created and facades hold nothing.
+5. Disabled means absent. No Task node is created and facades hold nothing. Creating a facade still reads `m.global` once.
 
 ### Measured cost
 
@@ -120,6 +121,14 @@ The loop itself costs 1.4–2.2 µs per call on the Premiere and 1.0–1.4 µs o
 
 - **Disabled and filtered calls are cheap on both devices.** A public build with the logger off pays 2–3 µs per call; an enabled logger pays 7–12 µs for a call below its level.
 - **An enabled call from a Task is the expensive case,** because the field write crosses to the render thread. On the Premiere it costs about 420 µs, almost six times a render-thread call; on the Stick 4K about 200 µs, three times. On the Premiere, 10 calls from a Task cost 4 ms of that Task's time: it matters in a loop, not for a few calls a second.
+- **Creating a facade in a Task is not free, even when the logger is off.** `RemoteLogger(tag)` reads `m.global`, and from a Task that read waits for the render thread. Measured on a Streaming Stick 4K (3820MX2, Roku OS 16.0.4), with nothing else running on the render thread; a busy render thread makes the Task wait longer:
+
+  | Logger | `RemoteLogger(tag)` on the render thread | `RemoteLogger(tag)` in a Task |
+  |---|---|---|
+  | Disabled | 11 µs | 97–99 µs |
+  | Enabled | 54 µs | 355 µs |
+
+  The disabled row is three launches, the enabled row one. Create one facade per component or Task and keep it. A build that never turns the logger on should not create facades at all: see [Integration: builds that never log](INTEGRATION.md#builds-that-never-log).
 - **Data size adds to the copy.** Twenty string values add 25–30 µs on the render thread and 30–60 µs from a Task.
 - **Masking costs the caller nothing.** It runs on the logger's Task. Measured on a Streaming Stick 4K (3820MX2, Roku OS 16.0.4) with four `redactKeys` and two `redactPatterns`: 0.1 ms per entry without data, 0.15 ms with two keys, 1 ms with twenty string values.
 - These numbers include the logger Task working at the same time: each launch logs 30,000 entries, far more than the queue holds, so the Task is busy throughout. They are an upper bound for steady logging.

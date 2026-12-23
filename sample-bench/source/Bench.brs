@@ -36,6 +36,11 @@ function Bench_run(n as integer) as object
         logger.info("message", large)
     end for
     out.largeData = Bench_perCall(clock, n)
+    clock.mark()
+    for i = 1 to n
+        RemoteLogger("Bench")
+    end for
+    out.create = Bench_perCall(clock, n)
     return out
 end function
 
