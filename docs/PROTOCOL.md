@@ -58,7 +58,7 @@ One request carries one batch from one session.
 
 The session object is sent with every batch, so the server keeps no state and a batch can be read alone.
 
-The library never sends a device serial number or an advertising id.
+The library never sends a device serial number or an advertising id. A secret the host app chose to mask arrives as `***` in `msg`, `tag` or `data`; masking does not set `truncated`.
 
 ### Levels
 

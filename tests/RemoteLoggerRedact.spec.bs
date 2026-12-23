@@ -1,0 +1,98 @@
+namespace tests
+    @suite("RemoteLogger redact")
+    class RemoteLoggerRedactTests extends rooibos.BaseTestSuite
+        function mask(value as dynamic, keys as object, patterns = [] as object) as dynamic
+            return RemoteLogger_redactValue(value, 1, RemoteLogger_redactorNew({ redactKeys: keys, redactPatterns: patterns }))
+        end function
+
+        @describe("redactorNew")
+        @it("builds nothing when there is nothing to mask")
+        sub noRedactor()
+            m.assertInvalid(RemoteLogger_redactorNew({ redactKeys: [], redactPatterns: [] }))
+        end sub
+
+        @it("masks all text when a pattern is invalid, so a typo cannot leak")
+        sub invalidPatternMasksAll()
+            m.assertEqual(m.mask({ a: "some text", n: 1 }, [], ["(abc"]), { a: "***", n: 1 })
+        end sub
+
+        @describe("keys")
+        @it("masks the whole value of a listed key, at any level, ignoring case")
+        sub masksKeysInData()
+            data = { profile: { "Email": "a@b.com", id: "p-1" }, list: [{ password: { old: "x" } }, { email: 5 }] }
+            m.assertEqual(m.mask(data, ["email", "password"]), { profile: { "Email": "***", id: "p-1" }, list: [{ password: "***" }, { email: "***" }] })
+        end sub
+
+        @it("does not change the caller's object")
+        sub copiesData()
+            data = { email: "a@b.com", list: ["email=a@b.com"] }
+            m.mask(data, ["email"])
+            m.assertEqual(data, { email: "a@b.com", list: ["email=a@b.com"] })
+        end sub
+
+        @it("masks query strings, headers and piped values up to the next one")
+        @params("?email=a%40b.com&password=p&lang=es", "?email=***&password=***&lang=es")
+        @params("email=a@b.com|password=ab&cd e,f|id=1", "email=***|password=***|id=1")
+        @params("curl -H 'x-api-key: k1' -H 'Accept: */*'", "curl -H 'x-api-key: ***' -H 'Accept: */*'")
+        @params("X-API-KEY: k1", "X-API-KEY: ***")
+        @params("login password=""a b"" id=1", "login password=""***"" id=1")
+        @params("nothing to hide", "nothing to hide")
+        sub masksKeysInText(text as string, expected as string)
+            m.assertEqual(m.mask(text, ["email", "password", "x-api-key"]), expected)
+        end sub
+
+        @it("masks JSON text, also when nested in a JSON string")
+        sub masksKeysInJson()
+            text = FormatJson({ password: "a""b c", pin: 1234, id: "i-1" })
+            m.assertEqual(ParseJson(m.mask(text, ["password"])), { password: "***", pin: 1234, id: "i-1" })
+            m.assertEqual(m.mask("{""pin"": 1234, ""id"":1}", ["pin"]), "{""pin"": ***, ""id"":1}")
+            nested = ParseJson(m.mask(FormatJson({ outer: text }), ["password"]))
+            m.assertEqual(ParseJson(nested.outer), { password: "***", pin: 1234, id: "i-1" })
+        end sub
+
+        @it("reads a key as plain text, not as a pattern")
+        sub escapesKeys()
+            m.assertEqual(m.mask("a.b=1&axb=2", ["a.b"]), "a.b=***&axb=2")
+        end sub
+
+        @it("masks a very long value")
+        sub masksLongValue()
+            long = "s"
+            while Len(long) < 200000
+                long = long + long
+            end while
+            m.assertEqual(m.mask("password=" + long, ["password"]), "password=***")
+            m.assertEqual(m.mask("{""password"":""" + long + """}", ["password"]), "{""password"":""***""}")
+        end sub
+
+        @describe("patterns")
+        @it("replaces every match, and only the match")
+        sub masksPatterns()
+            patterns = ["eyJ[\w-]+\.[\w-]+\.[\w-]*", "(?i)(?<=bearer )[^\s'"",}\\]+"]
+            m.assertEqual(m.mask("a eyJh.eyJz.s-1 b eyJi.eyJk.x", [], patterns), "a *** b ***")
+            m.assertEqual(m.mask(["Authorization: Bearer abc.def' x"], [], patterns), ["Authorization: Bearer ***' x"])
+        end sub
+
+        @describe("takeEntries")
+        @it("masks the message, tag and data of the entries it takes")
+        sub masksEntries()
+            q = RemoteLogger_queueNew(5)
+            RemoteLogger_queuePush(q, { seq: 1, t: 1&, lvl: "info", tag: "pin=1", msg: "pin=1", data: { pin: 1, ok: 2 } })
+            RemoteLogger_queuePush(q, { seq: 2, t: 1&, lvl: "info", tag: "Test", msg: "no data", data: invalid })
+            entries = RemoteLogger_takeEntries(q, 5, RemoteLogger_redactorNew({ redactKeys: ["pin"], redactPatterns: [] }))
+            m.assertEqual(entries.count(), 2)
+            m.assertEqual(entries[0].msg, "pin=***")
+            m.assertEqual(entries[0].tag, "pin=***")
+            m.assertEqual(entries[0].data, { pin: "***", ok: 2 })
+            m.assertEqual(entries[0].seq, 1)
+            m.assertInvalid(entries[1].data)
+        end sub
+
+        @it("leaves entries alone without a redactor")
+        sub noRedactorNoChange()
+            q = RemoteLogger_queueNew(5)
+            RemoteLogger_queuePush(q, { msg: "pin=1" })
+            m.assertEqual(RemoteLogger_takeEntries(q, 5, invalid)[0].msg, "pin=1")
+        end sub
+    end class
+end namespace

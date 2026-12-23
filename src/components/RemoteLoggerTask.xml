@@ -13,5 +13,6 @@
     </interface>
     <script type="text/brightscript" uri="pkg:/source/RemoteLoggerQueue.brs" />
     <script type="text/brightscript" uri="pkg:/source/RemoteLoggerBatch.brs" />
+    <script type="text/brightscript" uri="pkg:/source/RemoteLoggerRedact.brs" />
     <script type="text/brightscript" uri="RemoteLoggerTask.brs" />
 </component>

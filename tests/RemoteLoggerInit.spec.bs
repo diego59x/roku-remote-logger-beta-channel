@@ -13,7 +13,9 @@ namespace tests
                 flushIntervalMs: 2000,
                 maxQueue: 500,
                 headers: {},
-                sessionTags: {}
+                sessionTags: {},
+                redactKeys: [],
+                redactPatterns: []
             })
             m.assertEqual(RemoteLogger_normalizeConfig(invalid), config)
         end sub
@@ -28,7 +30,9 @@ namespace tests
                 flushIntervalMs: 500,
                 maxQueue: 50,
                 headers: { "X-Token": "t" },
-                sessionTags: { tester: "qa" }
+                sessionTags: { tester: "qa" },
+                redactKeys: ["email"],
+                redactPatterns: ["eyJ\S+"]
             })
             m.assertTrue(config.enabled)
             m.assertEqual(config.endpoint, "http://host/v1/logs")
@@ -38,6 +42,8 @@ namespace tests
             m.assertEqual(config.maxQueue, 50)
             m.assertEqual(config.headers, { "X-Token": "t" })
             m.assertEqual(config.sessionTags, { tester: "qa" })
+            m.assertEqual(config.redactKeys, ["email"])
+            m.assertEqual(config.redactPatterns, ["eyJ\S+"])
         end sub
 
         @it("falls back to the default for wrong types")
@@ -50,7 +56,9 @@ namespace tests
                 flushIntervalMs: 0,
                 maxQueue: -1,
                 headers: "X-Token: t",
-                sessionTags: ["qa"]
+                sessionTags: ["qa"],
+                redactKeys: "email",
+                redactPatterns: ["a+", "", 5]
             })
             m.assertFalse(config.enabled)
             m.assertEqual(config.level, "info")
@@ -59,6 +67,8 @@ namespace tests
             m.assertEqual(config.maxQueue, 500)
             m.assertEqual(config.headers, {})
             m.assertEqual(config.sessionTags, {})
+            m.assertEqual(config.redactKeys, ["email"])
+            m.assertEqual(config.redactPatterns, ["a+"])
         end sub
 
         @it("caps the flush interval at an hour")
