@@ -4,7 +4,7 @@ A BrightScript/SceneGraph library that ships logs from a running Roku channel to
 
 It exists for the builds where the debug console is out of reach: beta channels, QA builds on retail devices, and field devices on someone else's network. Those builds have no telnet on port 8085, so a problem that only reproduces there leaves no trace.
 
-> **Status: M3 done, M4 in progress. Latest release: [v1.1.1](CHANGELOG.md).** The core pipeline works end to end on a device, an app with its own logger connects through one adapter, and the library installs by copy, `ropm`, git submodule or inside a component library. The public API and configuration keys are frozen: see [Architecture: public API](docs/ARCHITECTURE.md#public-api).
+> **Status: M3 done, M4 in progress. Latest release: [v1.1.2](CHANGELOG.md).** The core pipeline works end to end on a device, an app with its own logger connects through one adapter, and the library installs by copy, `ropm`, git submodule or inside a component library. The public API and configuration keys are frozen: see [Architecture: public API](docs/ARCHITECTURE.md#public-api).
 
 ## What it does
 
