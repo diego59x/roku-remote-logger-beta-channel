@@ -18,13 +18,21 @@ function RemoteLogger_redactorNew(config as object) as dynamic
     end for
     names = "(" + quoted.join("|") + ")"
     ' JSON string value, also in JSON nested in a string: up to the closing quote, which has as
-    ' many backslashes as the opening one.
-    redactor.rules.push(RemoteLogger_redactRule("(" + names + "(\\*)""\s*:\s*\3"")(.*?)(?<!\\)(?=\3"")", "is", "\1***"))
+    ' many backslashes as the opening one, or to the end of the text when there is none.
+    redactor.rules.push(RemoteLogger_redactRule("(" + names + "(\\*)""\s*:\s*\3"")(.*?)(?:(?<!\\)(?=\3"")|$)", "is", "\1***"))
     ' JSON number, boolean or null.
     redactor.rules.push(RemoteLogger_redactRule("(" + names + "\\*""\s*:\s*)(?![\s""\\\[{])[^\s"",}\]\\]+", "i", "\1***"))
-    ' key=value and key: value, as in query strings and headers: up to |, a quote, a line end or
-    ' the next query parameter. Spaces and a lone & count as part of the value.
-    redactor.rules.push(RemoteLogger_redactRule("(" + names + "\s*[=:]\s*(?:\\*[""'])?)(?:(?!&[A-Za-z_][\w.-]*=)[^|'""\\\r\n]|\\[^""])+", "i", "\1***"))
+    ' key=value and key: value, as in query strings and headers. A secret can hold quotes, so a
+    ' quote ends the value only where it can close one: the quote that opened it, before a space,
+    ' the end or another ". After a " the JSON marks , : } ] count too.
+    closes = "(?:\s|$|\\*""|(?<="")[,:}\]])"
+    ' key="value", key='value'.
+    redactor.rules.push(RemoteLogger_redactRule("(" + names + "\s*[=:]\s*(\\*[""']))(?:(?!(?<!\\)\3" + closes + ")[^\r\n])++", "i", "\1***"))
+    ' "key: value", 'key: value'. This rule and the next also stop at | and the next query parameter.
+    nextPair = "(?!&[A-Za-z_][\w.-]*=)"
+    redactor.rules.push(RemoteLogger_redactRule("((\\*[""'])" + names + "\s*[=:]\s*+)(?!\\*[""'])(?:" + nextPair + "(?!(?<!\\)\2" + closes + ")[^|\r\n])++", "i", "\1***"))
+    ' No quote around either: only a " that ends a surrounding JSON string can end the value.
+    redactor.rules.push(RemoteLogger_redactRule("((?<![""'])" + names + "\s*[=:]\s*+)(?!\\*[""'])(?:" + nextPair + "(?!\\*""(?:\s*[,:}\]]|$))[^|\r\n])++", "i", "\1***"))
     return redactor
 end function
 

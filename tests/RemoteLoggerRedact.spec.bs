@@ -36,6 +36,12 @@ namespace tests
         @params("curl -H 'x-api-key: k1' -H 'Accept: */*'", "curl -H 'x-api-key: ***' -H 'Accept: */*'")
         @params("X-API-KEY: k1", "X-API-KEY: ***")
         @params("login password=""a b"" id=1", "login password=""***"" id=1")
+        @params("password=ab'cd", "password=***")
+        @params("email=a@b.com|password=ab cd,e'f|id=1", "email=***|password=***|id=1")
+        @params("curl -H 'x-api-key: ab'cd' -H 'password: e'f'", "curl -H 'x-api-key: ***' -H 'password: ***'")
+        @params("password='ab'cd' id=1", "password='***' id=1")
+        @params("password=ab""cd|id=1", "password=***|id=1")
+        @params("curl -H ""password: ab""cd"" -v", "curl -H ""password: ***"" -v")
         @params("nothing to hide", "nothing to hide")
         sub masksKeysInText(text as string, expected as string)
             m.assertEqual(m.mask(text, ["email", "password", "x-api-key"]), expected)
@@ -48,6 +54,20 @@ namespace tests
             m.assertEqual(m.mask("{""pin"": 1234, ""id"":1}", ["pin"]), "{""pin"": ***, ""id"":1}")
             nested = ParseJson(m.mask(FormatJson({ outer: text }), ["password"]))
             m.assertEqual(ParseJson(nested.outer), { password: "***", pin: 1234, id: "i-1" })
+        end sub
+
+        @it("masks key=value inside a JSON string and keeps the JSON valid")
+        sub masksPairsInJson()
+            for each secret in ["ab'cd", "ab""cd"]
+                text = FormatJson({ url: "a?x=1&password=" + secret, first: "password=" + secret, id: "i-1" })
+                m.assertEqual(ParseJson(m.mask(text, ["password"])), { url: "a?x=1&password=***", first: "password=***", id: "i-1" })
+            end for
+        end sub
+
+        @it("masks a JSON value that ends in a backslash, or is cut off")
+        sub masksOpenJson()
+            m.assertEqual(m.mask(FormatJson({ password: "ab\" }), ["password"]).instr("ab"), -1)
+            m.assertEqual(m.mask("{""password"":""abc", ["password"]), "{""password"":""***")
         end sub
 
         @it("reads a key as plain text, not as a pattern")
@@ -63,6 +83,8 @@ namespace tests
             end while
             m.assertEqual(m.mask("password=" + long, ["password"]), "password=***")
             m.assertEqual(m.mask("{""password"":""" + long + """}", ["password"]), "{""password"":""***""}")
+            m.assertEqual(m.mask("'password: " + long + "'", ["password"]), "'password: ***'")
+            m.assertEqual(m.mask("password='" + long + "'", ["password"]), "password='***'")
         end sub
 
         @describe("patterns")
