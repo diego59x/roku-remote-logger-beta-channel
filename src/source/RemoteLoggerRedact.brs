@@ -26,8 +26,9 @@ function RemoteLogger_redactorNew(config as object) as dynamic
     ' quote ends the value only where it can close one: the quote that opened it, before a space,
     ' the end or another ". After a " the JSON marks , : } ] count too.
     closes = "(?:\s|$|\\*""|(?<="")[,:}\]])"
-    ' key="value", key='value'. In 'key: ' the second quote closes the first, so the value is empty.
-    redactor.rules.push(RemoteLogger_redactRule("((?:(\\*[""'])|(?<![""']))" + names + "\s*[=:]\s*(?!\2(?:\s|$))(\\*[""']))(?:(?!(?<!\\)\4" + closes + ")[^\r\n])++", "i", "\1***"))
+    ' key="value", key='value'. In 'key: ' the second quote closes the
+    ' first and the value is empty, but only at the end or before a quote or an option such as -d.
+    redactor.rules.push(RemoteLogger_redactRule("((?:(\\*[""'])|(?<![""']))" + names + "\s*[=:]\s*(?!\2(?:\s*$|\s+(?:-|\\*[""'])))(\\*[""']))(?:(?!(?<!\\)\4" + closes + ")[^\r\n])++", "i", "\1***"))
     ' This rule and the next also stop at | and the next query parameter, unless a backslash is before it.
     char = "(?:\\[^""'\r\n]|(?!&[A-Za-z_][\w.-]*=)[^|\r\n])"
     ' "key: value", 'key: value'.
